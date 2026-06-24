@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#050505" />
+<title>WK Live — World Cup Tracker</title>
+<style>
+:root {
+  --wc-black: #050505;
+  --wc-black-2: #0A0A0A;
+  --wc-white: #FFFFFF;
+  --wc-off-white: #F8FAFC;
+
+  --wc-deep-navy: #07111F;
+  --wc-navy-2: #0B1628;
+  --wc-card: rgba(255, 255, 255, 0.065);
+  --wc-card-strong: rgba(255, 255, 255, 0.11);
+  --wc-border: rgba(255, 255, 255, 0.13);
+  --wc-border-strong: rgba(255, 255, 255, 0.22);
+
+  --wc-gold: #D6B25E;
+  --wc-trophy-gold: #C99A35;
+  --wc-gold-glow: rgba(214, 178, 94, 0.35);
+
+  --wc-blue: #0057FF;
+  --wc-blue-soft: #3B82F6;
+  --wc-usa-blue: #1D4ED8;
+  --wc-canada-red: #E11D2E;
+  --wc-mexico-green: #00A651;
+
+  --wc-pitch-green: #16A34A;
+  --wc-live-green: #22C55E;
+  --wc-live-glow: rgba(34, 197, 94, 0.45);
+
+  --wc-yellow-card: #FACC15;
+  --wc-red-card: #EF4444;
+  --wc-orange: #FB923C;
+
+  --wc-silver: #CBD5E1;
+  --wc-muted: #94A3B8;
+  --wc-muted-2: #64748B;
+
+  --wc-radius-sm: 10px;
+  --wc-radius-md: 16px;
+  --wc-radius-lg: 24px;
+  --wc-radius-xl: 32px;
+
+  --wc-shadow-card: 0 20px 60px rgba(0,0,0,0.35);
+  --wc-shadow-glow: 0 0 40px rgba(0,87,255,0.22);
+
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sidebar-w: 248px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { overflow-x: hidden; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background:
+    radial-gradient(1200px 700px at 80% -10%, rgba(0,87,255,0.18), transparent 60%),
+    radial-gradient(900px 600px at -10% 10%, rgba(214,178,94,0.10), transparent 55%),
+    linear-gradient(180deg, var(--wc-deep-navy), var(--wc-black) 60%);
+  background-attachment: fixed;
+  color: var(--wc-white);
+  min-height: 100vh;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+body.reduce-anim *, body.reduce-anim *::before, body.reduce-anim *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }
+body.compact { --wc-radius-md: 12px; --wc-radius-lg: 16px; }
+body.darker { --wc-deep-navy: #02060c; --wc-card: rgba(255,255,255,0.04); }
+
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+img { max-width: 100%; }
+::-webkit-scrollbar { height: 6px; width: 6px; }
+::-webkit-scrollbar-thumb { background: var(--wc-border-strong); border-radius: 10px; }
+
+/* ===== Layout shell ===== */
+#app { min-height: 100vh; }
+.shell { display: flex; min-height: 100vh; }
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0; position: sticky; top: 0; height: 100vh;
+  border-right: 1px solid var(--wc-border); padding: 18px 14px;
+  background: linear-gradient(180deg, rgba(7,17,31,0.9), rgba(5,5,5,0.85));
+  backdrop-filter: blur(14px); display: flex; flex-direction: column; gap: 6px;
+  overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 16px; }
+.brand-logo {
+  width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0;
+  background: conic-gradient(from 210deg, var(--wc-gold), var(--wc-trophy-gold), var(--wc-blue), var(--wc-gold));
+  display: grid; place-items: center; font-size: 20px; box-shadow: 0 6px 20px var(--wc-gold-glow);
+}
+.brand-name { font-weight: 800; letter-spacing: .5px; font-size: 18px; }
+.brand-name span { color: var(--wc-gold); }
+.brand-tag { font-size: 10px; color: var(--wc-muted); letter-spacing: 2px; text-transform: uppercase; }
+.nav-section-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--wc-muted-2); padding: 12px 10px 4px; }
+.nav-item {
+  display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--wc-radius-sm);
+  color: var(--wc-silver); font-size: 14px; font-weight: 600; transition: background .15s, color .15s; width: 100%; text-align: left;
+}
+.nav-item .ico { width: 20px; text-align: center; font-size: 16px; }
+.nav-item:hover { background: var(--wc-card); color: var(--wc-white); }
+.nav-item.active { background: linear-gradient(90deg, rgba(0,87,255,0.25), rgba(0,87,255,0.05)); color: var(--wc-white); box-shadow: inset 2px 0 0 var(--wc-blue-soft); }
+.nav-item .badge-live { margin-left: auto; }
+
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 12px;
+  padding: calc(12px + var(--sat)) 18px 12px; border-bottom: 1px solid var(--wc-border);
+  background: rgba(5,8,15,0.72); backdrop-filter: blur(16px);
+}
+.topbar h1 { font-size: 17px; font-weight: 800; letter-spacing: .3px; white-space: nowrap; }
+.topbar .clock { font-size: 12px; color: var(--wc-muted); }
+.search-wrap { margin-left: auto; position: relative; flex: 1; max-width: 420px; }
+.search-input {
+  width: 100%; background: var(--wc-card); border: 1px solid var(--wc-border); color: var(--wc-white);
+  padding: 9px 14px 9px 36px; border-radius: 999px; font-size: 14px; outline: none;
+}
+.search-input:focus { border-color: var(--wc-blue-soft); }
+.search-ico { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--wc-muted); }
+.search-results {
+  position: absolute; top: 46px; left: 0; right: 0; background: var(--wc-navy-2); border: 1px solid var(--wc-border-strong);
+  border-radius: var(--wc-radius-md); box-shadow: var(--wc-shadow-card); max-height: 60vh; overflow-y: auto; z-index: 60; padding: 6px;
+}
+.search-results .grp { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--wc-muted-2); padding: 8px 10px 4px; }
+.search-results .res { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 14px; }
+.search-results .res:hover { background: var(--wc-card); }
+.icon-btn { width: 38px; height: 38px; border-radius: 11px; background: var(--wc-card); border: 1px solid var(--wc-border); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
+.icon-btn:hover { background: var(--wc-card-strong); }
+
+.view { padding: 18px; max-width: 1320px; margin: 0 auto; width: 100%; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.view-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.view-title { font-size: 24px; font-weight: 850; letter-spacing: .2px; }
+.view-sub { color: var(--wc-muted); font-size: 13px; }
+
+/* ===== Mobile shell ===== */
+.mobile-header, .bottom-nav { display: none; }
+@media (max-width: 1024px) {
+  .sidebar { display: none; }
+  .topbar { display: none; }
+  .mobile-header {
+    display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 40;
+    padding: calc(10px + var(--sat)) 14px 10px; background: rgba(5,8,15,0.8); backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--wc-border);
+  }
+  .mobile-header .brand-name { font-size: 16px; }
+  .mobile-header .brand-logo { width: 32px; height: 32px; font-size: 17px; }
+  .view { padding: 14px 12px calc(96px + var(--sab)); }
+  .bottom-nav {
+    display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: rgba(5,8,15,0.92); backdrop-filter: blur(18px); border-top: 1px solid var(--wc-border);
+    padding: 8px 6px calc(8px + var(--sab)); justify-content: space-around;
+  }
+  .bottom-nav .bn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px;
+    color: var(--wc-muted); font-size: 10px; font-weight: 600; border-radius: 10px; max-width: 80px;
+  }
+  .bottom-nav .bn .ico { font-size: 19px; }
+  .bottom-nav .bn.active { color: var(--wc-gold); }
+  .bottom-nav .bn.active .ico { transform: translateY(-1px); }
+}
+
+/* ===== Cards & components ===== */
+.card {
+  background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: var(--wc-radius-md);
+  padding: 16px; box-shadow: var(--wc-shadow-card);
+}
+.card.tight { padding: 12px; }
+.card-title { font-size: 13px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--wc-silver); display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.card-title .more { margin-left: auto; font-size: 11px; color: var(--wc-blue-soft); text-transform: none; letter-spacing: 0; }
+.grid { display: grid; gap: 14px; }
+.dash-grid { grid-template-columns: repeat(12, 1fr); }
+.col-12 { grid-column: span 12; } .col-8 { grid-column: span 8; } .col-6 { grid-column: span 6; } .col-4 { grid-column: span 4; } .col-3 { grid-column: span 3; }
+@media (max-width: 1024px) { .col-8,.col-6,.col-4,.col-3 { grid-column: span 12; } }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: .3px; border: 1px solid var(--wc-border); background: var(--wc-card); }
+.badge.live { color: var(--wc-live-green); border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+.badge.live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wc-live-green); box-shadow: 0 0 0 0 var(--wc-live-glow); animation: pulse 1.5s infinite; }
+.badge.gold { color: var(--wc-gold); border-color: var(--wc-gold-glow); background: rgba(214,178,94,.12); }
+.badge.blue { color: var(--wc-blue-soft); border-color: rgba(59,130,246,.4); background: rgba(59,130,246,.12); }
+.badge.fin { color: var(--wc-muted); }
+.badge.red { color: var(--wc-red-card); border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.12); }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--wc-live-glow); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+.flag { font-size: 20px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+.team-badge { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.team-badge .cc { color: var(--wc-muted); font-size: 11px; font-weight: 600; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; border: 1px solid var(--wc-border); background: var(--wc-card); transition: transform .1s, background .15s; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: linear-gradient(90deg, var(--wc-blue), var(--wc-usa-blue)); border-color: transparent; box-shadow: var(--wc-shadow-glow); }
+.btn.gold { background: linear-gradient(90deg, var(--wc-gold), var(--wc-trophy-gold)); color: #1a1206; border-color: transparent; }
+.btn.ghost { background: transparent; }
+.btn.sm { padding: 6px 12px; font-size: 12px; }
+.btn.block { width: 100%; }
+
+.chip-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chip-row::-webkit-scrollbar { display: none; }
+.chip { white-space: nowrap; padding: 7px 14px; border-radius: 999px; background: var(--wc-card); border: 1px solid var(--wc-border); font-size: 13px; font-weight: 600; color: var(--wc-silver); }
+.chip.active { background: var(--wc-white); color: var(--wc-black); border-color: var(--wc-white); }
+.chip:hover:not(.active) { background: var(--wc-card-strong); }
+
+.star { font-size: 18px; color: var(--wc-muted-2); transition: transform .1s; flex-shrink: 0; }
+.star.on { color: var(--wc-gold); }
+.star:active { transform: scale(1.3); }
+
+/* ===== Match card ===== */
+.match-card { position: relative; background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: var(--wc-radius-md); padding: 14px; transition: transform .12s, border-color .15s; overflow: hidden; }
+.match-card:hover { transform: translateY(-2px); border-color: var(--wc-border-strong); }
+.match-card.is-live { border-color: rgba(34,197,94,.35); box-shadow: 0 0 0 1px rgba(34,197,94,.12), 0 14px 40px rgba(0,0,0,.4); }
+.match-card.is-live::before { content:""; position: absolute; inset: 0; background: radial-gradient(400px 120px at 50% 0%, rgba(34,197,94,.10), transparent); pointer-events: none; }
+.mc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 11px; color: var(--wc-muted); }
+.mc-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.mc-row .flag { font-size: 22px; }
+.mc-row .nm { font-weight: 700; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-row .sc { font-weight: 850; font-size: 19px; min-width: 22px; text-align: right; }
+.mc-row.win .nm { color: var(--wc-white); } .mc-row.lose .nm { color: var(--wc-muted); }
+.mc-foot { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--wc-border); font-size: 11px; color: var(--wc-muted); }
+.miniprob { display: flex; height: 5px; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.miniprob i { display: block; height: 100%; }
+.miniprob .h { background: var(--wc-blue-soft); } .miniprob .d { background: var(--wc-muted-2); } .miniprob .a { background: var(--wc-gold); }
+
+/* ===== Stat rows / bars ===== */
+.stat-row { margin: 12px 0; }
+.stat-row .lbl { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.stat-row .lbl .v { font-weight: 800; }
+.stat-bar { display: flex; height: 7px; border-radius: 5px; overflow: hidden; background: rgba(255,255,255,.06); }
+.stat-bar .l { background: var(--wc-blue-soft); } .stat-bar .r { background: var(--wc-gold); margin-left: auto; }
+.stat-bar i { display: block; height: 100%; transition: width .5s ease; }
+
+.prob-bars { display: flex; flex-direction: column; gap: 8px; }
+.prob-bar { display: grid; grid-template-columns: 70px 1fr 44px; align-items: center; gap: 10px; font-size: 12px; }
+.prob-bar .track { height: 9px; background: rgba(255,255,255,.07); border-radius: 6px; overflow: hidden; }
+.prob-bar .track i { display: block; height: 100%; border-radius: 6px; transition: width .6s; }
+
+/* ===== Pitch ===== */
+.pitch { position: relative; border-radius: var(--wc-radius-md); background: linear-gradient(135deg, #0d3d22, #0a5c30); aspect-ratio: 68/105; max-width: 420px; margin: 0 auto; overflow: hidden; border: 1px solid rgba(255,255,255,.12); }
+.pitch.horiz { aspect-ratio: 105/68; max-width: 640px; }
+.pitch::before { content:""; position: absolute; inset: 8px; border: 2px solid rgba(255,255,255,.25); border-radius: 6px; }
+.pitch .center-line { position: absolute; left: 8px; right: 8px; top: 50%; height: 2px; background: rgba(255,255,255,.25); }
+.pitch .center-circle { position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; border: 2px solid rgba(255,255,255,.25); border-radius: 50%; transform: translate(-50%,-50%); }
+.pitch .stripe { position: absolute; left: 0; right: 0; height: 9.09%; }
+.pitch .stripe:nth-child(odd) { background: rgba(255,255,255,.03); }
+.player-dot { position: absolute; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; width: 54px; }
+.player-dot .pd { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; border: 2px solid rgba(255,255,255,.5); position: relative; }
+.player-dot .pn { font-size: 9px; font-weight: 600; text-align: center; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.player-dot .mk { position: absolute; top: -6px; right: -6px; font-size: 11px; }
+.event-dot { position: absolute; width: 13px; height: 13px; border-radius: 50%; transform: translate(-50%,-50%); border: 2px solid #fff; cursor: pointer; transition: transform .1s; }
+.event-dot:hover { transform: translate(-50%,-50%) scale(1.5); z-index: 5; }
+
+/* ===== Timeline ===== */
+.tl { position: relative; padding-left: 0; }
+.tl-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--wc-border); transform: translateX(-50%); }
+.tl-item { display: grid; grid-template-columns: 1fr 54px 1fr; align-items: center; gap: 8px; margin: 4px 0; position: relative; }
+.tl-min { text-align: center; font-size: 11px; font-weight: 800; color: var(--wc-muted); background: var(--wc-navy-2); border: 1px solid var(--wc-border); border-radius: 999px; padding: 3px 0; z-index: 2; }
+.tl-ev { background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: 10px; padding: 8px 10px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.tl-ev.right { flex-direction: row-reverse; text-align: right; }
+.tl-ev.empty { background: transparent; border: none; }
+.tl-ev .ei { font-size: 15px; }
+.tl-ev.major { border-color: var(--wc-gold-glow); background: rgba(214,178,94,.08); }
+
+/* ===== Standings table ===== */
+.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tbl th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--wc-muted-2); padding: 8px 6px; border-bottom: 1px solid var(--wc-border); white-space: nowrap; }
+.tbl td { padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,.05); }
+.tbl td.num, .tbl th.num { text-align: center; }
+.tbl tr.qual td:first-child { box-shadow: inset 3px 0 0 var(--wc-live-green); }
+.tbl tr.risk td:first-child { box-shadow: inset 3px 0 0 var(--wc-yellow-card); }
+.tbl tr.elim td:first-child { box-shadow: inset 3px 0 0 var(--wc-red-card); }
+.tbl tr.elim { opacity: .55; }
+.tbl .pos { color: var(--wc-muted); width: 18px; }
+.form-pips { display: inline-flex; gap: 3px; }
+.form-pips i { width: 7px; height: 7px; border-radius: 2px; }
+.fp-w { background: var(--wc-live-green); } .fp-d { background: var(--wc-muted-2); } .fp-l { background: var(--wc-red-card); }
+
+/* ===== Tabs ===== */
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--wc-border); margin-bottom: 16px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { padding: 11px 14px; font-size: 13px; font-weight: 700; color: var(--wc-muted); white-space: nowrap; border-bottom: 2px solid transparent; }
+.tab.active { color: var(--wc-white); border-bottom-color: var(--wc-gold); }
+
+/* ===== Skeleton / empty / toast / modal ===== */
+.skel { background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.10), rgba(255,255,255,.04)); background-size: 200% 100%; animation: shimmer 1.3s infinite; border-radius: 8px; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+.empty { text-align: center; padding: 40px 20px; color: var(--wc-muted); }
+.empty .emoji { font-size: 42px; margin-bottom: 10px; }
+.empty .t { font-weight: 800; color: var(--wc-silver); font-size: 16px; margin-bottom: 6px; }
+
+#toasts { position: fixed; top: calc(14px + var(--sat)); right: 14px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: calc(100vw - 28px); }
+.toast { background: var(--wc-navy-2); border: 1px solid var(--wc-border-strong); border-left: 3px solid var(--wc-blue-soft); border-radius: 12px; padding: 11px 14px; font-size: 13px; box-shadow: var(--wc-shadow-card); animation: slideIn .3s ease; display: flex; gap: 9px; align-items: center; min-width: 220px; }
+.toast.goal { border-left-color: var(--wc-live-green); }
+.toast.card { border-left-color: var(--wc-yellow-card); }
+.toast.var { border-left-color: var(--wc-blue-soft); }
+.toast.alert { border-left-color: var(--wc-red-card); }
+@keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+#modal-root { position: fixed; inset: 0; z-index: 150; display: none; align-items: flex-end; justify-content: center; }
+#modal-root.open { display: flex; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.65); backdrop-filter: blur(4px); animation: fade .2s; }
+.modal { position: relative; width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--wc-navy-2); border: 1px solid var(--wc-border-strong); border-radius: var(--wc-radius-lg) var(--wc-radius-lg) 0 0; padding: 18px; padding-bottom: calc(18px + var(--sab)); animation: slideUp .3s ease; }
+@media (min-width: 768px) { #modal-root { align-items: center; } .modal { border-radius: var(--wc-radius-lg); } }
+@keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 50%; background: var(--wc-card); display: grid; place-items: center; }
+
+/* ===== Stadium map ===== */
+.map-wrap { position: relative; border-radius: var(--wc-radius-lg); overflow: hidden; border: 1px solid var(--wc-border); background: radial-gradient(800px 500px at 50% 30%, #0a1c30, #050a12); aspect-ratio: 4/3; max-height: 640px; }
+.map-inner { position: absolute; inset: 0; transition: transform .3s ease; transform-origin: center; }
+.map-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .5; }
+.stad-pin { position: absolute; transform: translate(-50%,-50%); width: 18px; height: 18px; border-radius: 50%; cursor: pointer; border: 2px solid #fff; }
+.stad-pin .ring { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid; }
+.stad-pin.live { background: var(--wc-live-green); } .stad-pin.live .ring { border-color: var(--wc-live-green); animation: pulse 1.6s infinite; }
+.stad-pin.up { background: var(--wc-blue-soft); } .stad-pin.up .ring { border-color: rgba(59,130,246,.5); }
+.stad-pin.final { background: var(--wc-gold); } .stad-pin.final .ring { border-color: var(--wc-gold); box-shadow: 0 0 16px var(--wc-gold-glow); }
+.stad-pin.done { background: var(--wc-silver); } .stad-pin.done .ring { border-color: transparent; }
+.stad-pin.alert { box-shadow: 0 0 18px var(--wc-red-card); }
+.map-tooltip { position: absolute; transform: translate(-50%, -130%); background: var(--wc-black-2); border: 1px solid var(--wc-border-strong); border-radius: 8px; padding: 6px 10px; font-size: 11px; white-space: nowrap; pointer-events: none; z-index: 10; }
+.map-controls { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 8; }
+.map-legend { position: absolute; bottom: 12px; left: 12px; background: rgba(5,8,15,.8); border: 1px solid var(--wc-border); border-radius: 10px; padding: 9px 11px; font-size: 11px; display: grid; gap: 5px; z-index: 8; }
+.map-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+
+/* ===== Bracket ===== */
+.bracket { display: flex; gap: 22px; overflow-x: auto; padding: 8px 4px 20px; }
+.br-round { display: flex; flex-direction: column; justify-content: space-around; gap: 14px; min-width: 190px; }
+.br-round h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--wc-muted-2); text-align: center; margin-bottom: 4px; }
+.br-match { background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.br-match:hover { border-color: var(--wc-border-strong); }
+.br-team { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
+.br-team.win { font-weight: 800; } .br-team.lose { color: var(--wc-muted); }
+.br-team .sc { margin-left: auto; font-weight: 800; }
+.br-match.highlight { border-color: var(--wc-gold); box-shadow: 0 0 0 1px var(--wc-gold-glow); }
+
+/* ===== misc ===== */
+.kvs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.kv { background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: 10px; padding: 10px; }
+.kv .k { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--wc-muted-2); }
+.kv .v { font-size: 18px; font-weight: 850; margin-top: 2px; }
+.kv .v.sm { font-size: 14px; }
+.scroll-x { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+.scroll-x::-webkit-scrollbar { display: none; }
+.scroll-x > * { flex: 0 0 auto; }
+.ring-meter { --p: 50; width: 64px; height: 64px; border-radius: 50%; background: conic-gradient(var(--wc-gold) calc(var(--p)*1%), rgba(255,255,255,.08) 0); display: grid; place-items: center; }
+.ring-meter .inner { width: 48px; height: 48px; border-radius: 50%; background: var(--wc-navy-2); display: grid; place-items: center; font-weight: 850; font-size: 14px; }
+.spark { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+.spark i { flex: 1; background: var(--wc-blue-soft); border-radius: 2px 2px 0 0; min-height: 2px; }
+.banner { border-radius: 12px; padding: 10px 14px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 9px; margin: 8px 0; }
+.banner.good { background: rgba(34,197,94,.12); border: 1px solid rgba(34,197,94,.35); color: var(--wc-live-green); }
+.banner.warn { background: rgba(250,204,21,.10); border: 1px solid rgba(250,204,21,.35); color: var(--wc-yellow-card); }
+.banner.bad { background: rgba(239,68,68,.10); border: 1px solid rgba(239,68,68,.35); color: var(--wc-red-card); }
+.banner.info { background: rgba(59,130,246,.10); border: 1px solid rgba(59,130,246,.35); color: var(--wc-blue-soft); }
+.scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; text-align: center; padding: 8px 0; }
+.scoreboard .big { font-size: 44px; font-weight: 900; letter-spacing: 2px; }
+.scoreboard .tflag { font-size: 46px; }
+.toggle { width: 44px; height: 26px; border-radius: 999px; background: var(--wc-card-strong); border: 1px solid var(--wc-border); position: relative; flex-shrink: 0; }
+.toggle i { position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--wc-silver); transition: transform .2s, background .2s; }
+.toggle.on { background: var(--wc-blue); } .toggle.on i { transform: translateX(18px); background: #fff; }
+.setting-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--wc-border); }
+.setting-row .meta { flex: 1; } .setting-row .meta .t { font-weight: 700; font-size: 14px; } .setting-row .meta .d { font-size: 12px; color: var(--wc-muted); }
+.seg { display: inline-flex; background: var(--wc-card); border: 1px solid var(--wc-border); border-radius: 999px; padding: 3px; }
+.seg button { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--wc-muted); }
+.seg button.active { background: var(--wc-white); color: var(--wc-black); }
+svg.chart { width: 100%; display: block; }
+.heat { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts"></div>
+<div id="modal-root"></div>
+<script>
+"use strict";
+/* ============================================================
+   WK LIVE — World Cup Tracker (single-file vanilla JS app)
+   Data layer: realistic mock data + future API adapters.
+   ============================================================ */
+const DATA_MODE = "mock";
+
+/* ---- deterministic PRNG so data is stable across renders ---- */
+let _seed = 20260624;
+function rnd() { _seed = (_seed * 1664525 + 1013904223) % 4294967296; return _seed / 4294967296; }
+function ri(a, b) { return Math.floor(a + rnd() * (b - a + 1)); }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function uid(p) { return p + "_" + Math.random().toString(36).slice(2, 8); }
+
+/* ================= TEAMS (48) ================= */
+const TEAM_SEED = [
+  ["Argentina","ARG","🇦🇷","Lionel Scaloni","L. Messi","L. Messi","J. Álvarez","E. Fernández",1,93],
+  ["France","FRA","🇫🇷","Didier Deschamps","K. Mbappé","K. Mbappé","K. Mbappé","W. Saliba",2,92],
+  ["Spain","ESP","🇪🇸","Luis de la Fuente","R. Carvajal","Lamine Yamal","Nico Williams","Pedri",3,91],
+  ["England","ENG","🏴","Thomas Tuchel","H. Kane","J. Bellingham","H. Kane","B. Saka",4,90],
+  ["Brazil","BRA","🇧🇷","Carlo Ancelotti","Marquinhos","Vinícius Jr","Vinícius Jr","Rodrygo",5,90],
+  ["Portugal","POR","🇵🇹","Roberto Martínez","C. Ronaldo","R. Leão","C. Ronaldo","B. Fernandes",6,89],
+  ["Netherlands","NED","🇳🇱","Ronald Koeman","V. van Dijk","C. Gakpo","M. Depay","F. de Jong",7,88],
+  ["Belgium","BEL","🇧🇪","Domenico Tedesco","K. De Bruyne","J. Doku","R. Lukaku","K. De Bruyne",8,86],
+  ["Germany","GER","🇩🇪","Julian Nagelsmann","J. Kimmich","Florian Wirtz","K. Havertz","J. Musiala",9,88],
+  ["Croatia","CRO","🇭🇷","Zlatko Dalić","L. Modrić","L. Modrić","A. Kramarić","J. Stanišić",10,84],
+  ["Italy","ITA","🇮🇹","Luciano Spalletti","G. Donnarumma","N. Barella","M. Retegui","F. Dimarco",11,85],
+  ["Uruguay","URU","🇺🇾","Marcelo Bielsa","F. Valverde","F. Valverde","D. Núñez","M. Araújo",12,84],
+  ["Colombia","COL","🇨🇴","Néstor Lorenzo","J. James","L. Díaz","L. Díaz","J. Lerma",13,83],
+  ["USA","USA","🇺🇸","Mauricio Pochettino","C. Pulisic","C. Pulisic","C. Pulisic","W. McKennie",14,82],
+  ["Mexico","MEX","🇲🇽","Javier Aguirre","E. Álvarez","S. Giménez","S. Giménez","H. Lozano",15,81],
+  ["Morocco","MAR","🇲🇦","Walid Regragui","A. Hakimi","A. Hakimi","Y. En-Nesyri","S. Amrabat",16,83],
+  ["Japan","JPN","🇯🇵","Hajime Moriyasu","W. Endō","T. Kubo","K. Mitoma","R. Doan",17,81],
+  ["Senegal","SEN","🇸🇳","Pape Thiaw","K. Koulibaly","S. Mané","N. Jackson","I. Sarr",18,80],
+  ["Switzerland","SUI","🇨🇭","Murat Yakin","G. Xhaka","D. Ndoye","B. Embolo","M. Akanji",19,79],
+  ["Denmark","DEN","🇩🇰","Brian Riemer","P. Højbjerg","C. Eriksen","R. Højlund","R. Højlund",20,80],
+  ["Ecuador","ECU","🇪🇨","Sebastián Beccacece","E. Caicedo","M. Caicedo","E. Valencia","K. Páez",21,78],
+  ["Austria","AUT","🇦🇹","Ralf Rangnick","M. Sabitzer","M. Sabitzer","M. Gregoritsch","K. Laimer",22,78],
+  ["Korea Rep.","KOR","🇰🇷","Hong Myung-bo","Son Heung-min","Son Heung-min","Son Heung-min","Lee Kang-in",23,79],
+  ["Australia","AUS","🇦🇺","Tony Popovic","M. Ryan","M. Leckie","M. Duke","J. Irvine",24,77],
+  ["Nigeria","NGA","🇳🇬","Éric Chelle","W. Ndidi","V. Osimhen","V. Osimhen","A. Lookman",25,79],
+  ["Egypt","EGY","🇪🇬","Hossam Hassan","M. Salah","M. Salah","M. Salah","O. Marmoush",26,77],
+  ["Canada","CAN","🇨🇦","Jesse Marsch","A. Davies","A. Davies","J. David","S. Larin",27,77],
+  ["Poland","POL","🇵🇱","Michał Probierz","R. Lewandowski","R. Lewandowski","R. Lewandowski","P. Zieliński",28,76],
+  ["Serbia","SRB","🇷🇸","Dragan Stojković","D. Tadić","D. Vlahović","A. Mitrović","S. Milinković-Savić",29,77],
+  ["Sweden","SWE","🇸🇪","Jon Dahl Tomasson","V. Lindelöf","A. Isak","A. Isak","D. Kulusevski",30,76],
+  ["Ukraine","UKR","🇺🇦","Serhiy Rebrov","A. Yarmolenko","M. Mudryk","A. Dovbyk","O. Zinchenko",31,76],
+  ["Türkiye","TUR","🇹🇷","Vincenzo Montella","H. Çalhanoğlu","A. Güler","K. Akgün","F. Kadıoğlu",32,76],
+  ["Ghana","GHA","🇬🇭","Otto Addo","T. Partey","M. Kudus","I. Williams","M. Kudus",33,75],
+  ["Norway","NOR","🇳🇴","Ståle Solbakken","M. Ødegaard","E. Haaland","E. Haaland","A. Sørloth",34,77],
+  ["Iran","IRN","🇮🇷","Amir Ghalenoei","E. Hajsafi","M. Taremi","M. Taremi","S. Azmoun",35,74],
+  ["Greece","GRE","🇬🇷","Ivan Jovanović","K. Mavropanos","K. Tsimikas","V. Pavlidis","G. Masouras",36,73],
+  ["Scotland","SCO","🏴","Steve Clarke","A. Robertson","S. McTominay","C. Adams","B. Gilmour",37,74],
+  ["Paraguay","PAR","🇵🇾","Gustavo Alfaro","G. Gómez","J. Enciso","A. Sanabria","M. Almirón",38,73],
+  ["Côte d'Ivoire","CIV","🇨🇮","Emerse Faé","F. Kessié","S. Haller","S. Haller","S. Fofana",39,74],
+  ["Peru","PER","🇵🇪","Óscar Ibáñez","P. Gallese","G. Lapadula","G. Lapadula","A. Carrillo",40,72],
+  ["Qatar","QAT","🇶🇦","Julen Lopetegui","H. Al-Haydos","A. Afif","A. Ali","A. Hatem",41,71],
+  ["Saudi Arabia","KSA","🇸🇦","Hervé Renard","S. Al-Dawsari","S. Al-Dawsari","F. Al-Buraikan","M. Kanno",42,71],
+  ["Costa Rica","CRC","🇨🇷","Miguel Herrera","K. Navas","M. Ugalde","M. Ugalde","C. Mora",43,71],
+  ["Cameroon","CMR","🇨🇲","Marc Brys","V. Aboubakar","A. Onana","B. Mbeumo","C. Anguissa",44,73],
+  ["Algeria","DZA","🇩🇿","Vladimir Petković","R. Mahrez","R. Mahrez","A. Slimani","I. Bennacer",45,74],
+  ["Panama","PAN","🇵🇦","Thomas Christiansen","A. Carrasquilla","J. Fajardo","C. Martínez","I. Jackson",46,70],
+  ["New Zealand","NZL","🇳🇿","Darren Bazeley","C. Wood","C. Wood","C. Wood","M. Garbett",47,69],
+  ["Jordan","JOR","🇯🇴","Jamal Sellami","Yazan Al-Naimat","Mousa Al-Tamari","Mousa Al-Tamari","Nizar Al-Rashdan",48,68],
+];
+const GROUPS = ["A","B","C","D","E","F","G","H","I","J","K","L"];
+const STYLES = ["High press, vertical","Possession control","Compact counter-attack","Wing overloads","Direct & physical","Fluid positional play","Low block & transitions","Aggressive gegenpress"];
+const STRENGTHS = ["Elite attacking transitions","Midfield ball control","Set-piece threat","Defensive organisation","Individual brilliance","Wing creativity","Pressing intensity","Goalkeeping"];
+const WEAKS = ["Vulnerable to pace in behind","Lacks a clinical striker","Ageing defensive line","Over-reliant on one star","Shaky under high press","Thin squad depth","Slow build-up","Set-piece defending"];
+
+const TEAMS = TEAM_SEED.map((t, i) => {
+  const [name, sn, flag, coach, captain, star, danger, watch, rank, ovr] = t;
+  const atk = Math.min(99, ovr + ri(-4, 5)), mid = Math.min(99, ovr + ri(-3, 4)), def = Math.min(99, ovr + ri(-5, 3)), gk = Math.min(99, ovr + ri(-6, 4));
+  const host = sn === "USA" || sn === "CAN" || sn === "MEX";
+  return {
+    id: "t" + (i + 1), name, shortName: sn, countryCode: sn, flag, group: GROUPS[i % 12],
+    coach, captain, starPlayer: star, dangerMan: danger, oneToWatch: watch,
+    fifaRank: rank, overallRating: ovr, attackRating: atk, midfieldRating: mid, defenseRating: def, goalkeeperRating: gk,
+    form: Array.from({ length: 5 }, () => pick(["W", "W", "D", "L"])),
+    goalsFor: ri(2, 11), goalsAgainst: ri(0, 8), cleanSheets: ri(0, 3),
+    yellowCards: ri(2, 9), redCards: ri(0, 2), injuries: ri(0, 3), suspensions: ri(0, 2),
+    fatigueLevel: ri(10, 70), qualificationChance: Math.min(99, ri(20, 70) + Math.round((ovr - 70))),
+    tournamentWinChance: Math.max(0.4, +((ovr - 68) / 3 + rnd() * 2).toFixed(1)),
+    hostAdvantage: host, tacticalStyle: pick(STYLES), biggestStrength: pick(STRENGTHS), biggestWeakness: pick(WEAKS),
+  };
+});
+const teamById = Object.fromEntries(TEAMS.map(t => [t.id, t]));
+function getTeam(id) { return teamById[id]; }
+
+/* ================= STADIUMS (16) ================= */
+const STADIUM_SEED = [
+  ["MetLife Stadium","East Rutherford","USA",82500,"ET",62,30,true],
+  ["AT&T Stadium","Dallas","USA",80000,"CT",44,52,false],
+  ["SoFi Stadium","Los Angeles","USA",70240,"PT",16,55,false],
+  ["Hard Rock Stadium","Miami","USA",64767,"ET",70,74,false],
+  ["Mercedes-Benz Stadium","Atlanta","USA",71000,"ET",64,60,false],
+  ["Lumen Field","Seattle","USA",68740,"PT",14,26,false],
+  ["Levi's Stadium","San Francisco Bay Area","USA",68500,"PT",12,46,false],
+  ["Lincoln Financial Field","Philadelphia","USA",69596,"ET",66,40,false],
+  ["Gillette Stadium","Boston","USA",65878,"ET",70,30,false],
+  ["NRG Stadium","Houston","USA",72220,"CT",46,70,false],
+  ["GEHA Field at Arrowhead Stadium","Kansas City","USA",76416,"CT",50,48,false],
+  ["BC Place","Vancouver","Canada",54500,"PT",13,20,false],
+  ["BMO Field","Toronto","Canada",45736,"ET",58,30,false],
+  ["Estadio Azteca","Mexico City","Mexico",83264,"CT",40,82,false],
+  ["Estadio BBVA","Monterrey","Mexico",53500,"CT",42,72,false],
+  ["Estadio Akron","Guadalajara","Mexico",48071,"CT",36,78,false],
+];
+const WEATHERS = ["Clear", "Sunny", "Partly cloudy", "Cloudy", "Light rain", "Humid", "Windy"];
+const PITCHES = ["Excellent", "Very good", "Good", "Slightly worn"];
+const STADIUMS = STADIUM_SEED.map((s, i) => {
+  const [name, city, country, cap, tz, x, y, isFinal] = s;
+  const color = country === "USA" ? "var(--wc-usa-blue)" : country === "Canada" ? "var(--wc-canada-red)" : "var(--wc-mexico-green)";
+  return {
+    id: "s" + (i + 1), name, city, country, capacity: cap, timezone: tz, x, y, hostCountryColor: color,
+    weather: pick(WEATHERS), temperature: ri(16, 33), pitchCondition: pick(PITCHES),
+    altitude: name.includes("Azteca") ? 2240 : name.includes("Akron") ? 1566 : name.includes("BBVA") ? 537 : ri(2, 320),
+    matches: [], isFinalVenue: isFinal, isLive: false, nextMatchId: null,
+    localTime: ["12:30", "15:00", "18:00", "21:00"][i % 4],
+  };
+});
+const stadiumById = Object.fromEntries(STADIUMS.map(s => [s.id, s]));
+function getStadium(id) { return stadiumById[id]; }
+
+/* ================= MATCH STAT GENERATOR ================= */
+function genStats(strong) {
+  const poss = ri(38, 62) + (strong ? 4 : 0);
+  const shots = ri(6, 19), sot = ri(2, Math.max(2, Math.floor(shots * 0.6)));
+  const mk = (base, v) => Math.max(0, base + ri(-v, v));
+  return {
+    possession: poss, possessionLast5: mk(poss, 12), possessionFirstHalf: mk(poss, 8), possessionSecondHalf: mk(poss, 8),
+    shots, shotsOnTarget: sot, shotsOffTarget: shots - sot, blockedShots: ri(0, 5),
+    shotsInsideBox: ri(2, shots), shotsOutsideBox: ri(0, 6), woodwork: ri(0, 1),
+    xG: +(sot * 0.28 + rnd()).toFixed(2), xGFirstHalf: +(rnd() * 1.3).toFixed(2), xGSecondHalf: +(rnd() * 1.4).toFixed(2),
+    bigChances: ri(1, 6), bigChancesMissed: ri(0, 4), corners: ri(1, 11), fouls: ri(5, 18), foulsSuffered: ri(5, 16),
+    offsides: ri(0, 5), yellowCards: ri(0, 4), redCards: ri(0, 1), saves: ri(1, 7),
+    keeperSavesByMinute: Array.from({ length: 6 }, () => ri(0, 2)),
+    passes: ri(280, 640), passAccuracy: ri(74, 92), longBalls: ri(20, 60), longBallAccuracy: ri(40, 72),
+    crosses: ri(6, 26), crossAccuracy: ri(18, 44), tackles: ri(10, 26), tacklesWon: ri(6, 20),
+    interceptions: ri(5, 18), clearances: ri(8, 32), duelsWon: ri(30, 60), aerialDuelsWon: ri(8, 26),
+    dribblesAttempted: ri(8, 24), dribblesCompleted: ri(3, 16), touchesInBox: ri(10, 38),
+    dangerousAttacks: ri(25, 70), counterAttacks: ri(1, 8), freeKicks: ri(8, 22), throwIns: ri(12, 30),
+    goalKicks: ri(4, 12), goalkeeperPunches: ri(0, 3), goalkeeperDistribution: ri(55, 85),
+    recoveries: ri(30, 65), finalThirdEntries: ri(20, 55), penaltyAreaEntries: ri(6, 24),
+    expectedThreat: +(rnd() * 2 + 0.5).toFixed(2), fieldTilt: ri(38, 62), pressureScore: ri(40, 80),
+    setPiecesWon: ri(4, 14), setPiecesConceded: ri(4, 14),
+  };
+}
+
+/* ================= EVENT GENERATOR ================= */
+const EV_ICON = {
+  goal:"⚽", assist:"🅰️", own_goal:"🔴⚽", penalty_goal:"⚽🅿️", penalty_missed:"❌🅿️",
+  yellow_card:"🟨", second_yellow:"🟨🟥", red_card:"🟥", substitution:"🔁", injury:"➕",
+  var_check:"📺", var_goal_confirmed:"📺✅", var_goal_disallowed:"📺❌", var_penalty_given:"📺🅿️",
+  var_penalty_cancelled:"📺🚫", offside:"🚩", foul:"⚠️", corner:"⛳", shot_on_target:"🎯",
+  shot_off_target:"↗️", big_chance:"💥", big_chance_missed:"😱", save:"🧤", free_kick:"🎯",
+  handball:"✋", woodwork:"🪵", kickoff:"▶️", halftime:"⏸️", second_half_start:"▶️",
+  extra_time_start:"⏱️", penalties_start:"🥅", penalty_shootout_goal:"⚽", penalty_shootout_miss:"❌", fulltime:"🏁",
+};
+const FOUL_REASONS = ["Late challenge","Tactical foul","Shirt pull","High boot","Dissent","Time wasting","Reckless tackle","Handball"];
+const SUB_REASONS = ["Tactical","Injury","Fresh legs","Game management","Performance"];
+function evTime(m, add) { return add ? m + "+" + add + "'" : m + "'"; }
+function mkEvent(o) {
+  return Object.assign({ id: uid("e"), minute: 0, addedMinute: 0, teamId: null, playerName: "", secondaryPlayerName: "",
+    type: "foul", description: "", x: ri(15, 85), y: ri(15, 85), impact: "low", cardReason: "", varDecision: "",
+    substitutionReason: "", isMajor: false }, o);
+}
+function genEvents(home, away, hScore, aScore, finished) {
+  const evs = [mkEvent({ minute: 0, type: "kickoff", teamId: home.id, description: "Kick-off", isMajor: false })];
+  const sides = [home, away], scores = [hScore, aScore];
+  // distribute goals
+  for (let s = 0; s < 2; s++) {
+    for (let g = 0; g < scores[s]; g++) {
+      const m = ri(3, finished ? 90 : 75), pen = rnd() < 0.18, og = rnd() < 0.08;
+      evs.push(mkEvent({ minute: m, type: og ? "own_goal" : pen ? "penalty_goal" : "goal", teamId: og ? sides[1 - s].id : sides[s].id,
+        playerName: pickPlayerName(og ? sides[1 - s] : sides[s]), secondaryPlayerName: pen || og ? "" : pickPlayerName(sides[s]),
+        description: og ? "Own goal" : pen ? "Penalty converted" : "Goal", impact: "high", isMajor: true, x: ri(40, 60), y: s === 0 ? 18 : 82 }));
+    }
+  }
+  // cards
+  for (let i = 0; i < ri(2, 6); i++) {
+    const s = ri(0, 1), second = rnd() < 0.12;
+    evs.push(mkEvent({ minute: ri(20, 90), type: second ? "second_yellow" : (rnd() < 0.12 ? "red_card" : "yellow_card"),
+      teamId: sides[s].id, playerName: pickPlayerName(sides[s]), cardReason: pick(FOUL_REASONS),
+      description: "Booking", impact: second ? "high" : "medium", isMajor: second }));
+  }
+  // VAR
+  for (let i = 0; i < ri(1, 3); i++) {
+    const dec = pick(["var_goal_confirmed", "var_goal_disallowed", "var_penalty_given", "var_penalty_cancelled"]);
+    evs.push(mkEvent({ minute: ri(10, 88), type: dec, teamId: pick(sides).id, playerName: pickPlayerName(pick(sides)),
+      varDecision: dec.includes("confirmed") || dec.includes("given") ? "Decision upheld" : "Decision overturned",
+      description: "VAR review", impact: "high", isMajor: true }));
+  }
+  // misc
+  const fillers = ["offside","foul","corner","shot_on_target","shot_off_target","big_chance","big_chance_missed","save","free_kick","handball","woodwork","injury"];
+  for (let i = 0; i < ri(10, 18); i++) {
+    const ty = pick(fillers), s = ri(0, 1);
+    evs.push(mkEvent({ minute: ri(5, 92), addedMinute: rnd() < 0.1 ? ri(1, 5) : 0, type: ty, teamId: sides[s].id,
+      playerName: pickPlayerName(sides[s]), secondaryPlayerName: ty === "substitution" ? pickPlayerName(sides[s]) : "",
+      cardReason: ty === "foul" ? pick(FOUL_REASONS) : "", description: ty.replace(/_/g, " "), impact: "low" }));
+  }
+  // subs
+  for (let i = 0; i < ri(2, 5); i++) {
+    const s = ri(0, 1);
+    evs.push(mkEvent({ minute: ri(46, 88), type: "substitution", teamId: sides[s].id,
+      playerName: pickPlayerName(sides[s]), secondaryPlayerName: pickPlayerName(sides[s]),
+      substitutionReason: pick(SUB_REASONS), description: "Substitution" }));
+  }
+  evs.push(mkEvent({ minute: 45, addedMinute: ri(1, 5), type: "halftime", teamId: home.id, description: "Half-time" }));
+  evs.push(mkEvent({ minute: 45, type: "second_half_start", teamId: home.id, description: "Second half" }));
+  if (finished) evs.push(mkEvent({ minute: 90, addedMinute: ri(2, 7), type: "fulltime", teamId: home.id, description: "Full-time", isMajor: true }));
+  return evs.sort((a, b) => (a.minute + a.addedMinute / 10) - (b.minute + b.addedMinute / 10));
+}
+function pickPlayerName(team) {
+  const pool = [team.starPlayer, team.dangerMan, team.oneToWatch, team.captain, "N. " + team.shortName + "ic", "M. " + team.shortName + "ar"];
+  return pick(pool);
+}
+
+/* ================= MATCHES (40+) ================= */
+const FORMATIONS = ["4-3-3","4-2-3-1","4-4-2","3-5-2","3-4-3","5-3-2","4-1-4-1"];
+const REFS = [["Szymon Marciniak","POL",82],["Anthony Taylor","ENG",70],["Daniele Orsato","ITA",78],["Wilton Sampaio","BRA",65],["Facundo Tello","ARG",74],["Slavko Vinčić","SVN",72],["César Ramos","MEX",68],["Ismail Elfath","USA",60],["Clément Turpin","FRA",76],["Maguette Ndiaye","SEN",63]];
+const STAGES = ["Group Stage","Round of 32","Round of 16","Quarter-final","Semi-final","Final"];
+const MATCHES = [];
+function buildLineup(team) {
+  const xi = [], bench = [];
+  const positions = ["GK","RB","CB","CB","LB","CM","CM","CAM","RW","ST","LW"];
+  const coords = [[50,92],[80,76],[62,80],[38,80],[20,76],[64,58],[36,58],[50,42],[78,30],[50,22],[22,30]];
+  for (let i = 0; i < 11; i++) xi.push({ name: i === 0 ? team.captain : pickPlayerName(team) + (i), pos: positions[i], num: i + 1, x: coords[i][0], y: coords[i][1], rating: +(6 + rnd() * 3).toFixed(1), captain: i === 0, goals: 0, yellow: rnd() < 0.15, red: false, subbedOff: false });
+  for (let i = 0; i < 9; i++) bench.push({ name: "Sub " + (i + 1) + " " + team.shortName, pos: pick(positions), num: 12 + i, rating: +(6 + rnd() * 2).toFixed(1), subbedOn: false });
+  return { xi, bench };
+}
+let _matchN = 0;
+function makeMatch(homeId, awayId, status, stadiumId, stage, group, matchday, detailed) {
+  _matchN++;
+  const home = getTeam(homeId), away = getTeam(awayId);
+  const live = status === "live" || status === "halftime";
+  const finished = status === "finished" || status === "penalties" || status === "extra_time";
+  let hScore, aScore;
+  if (finished || live) { hScore = ri(0, 4); aScore = ri(0, 3); }
+  else { hScore = 0; aScore = 0; }
+  const minute = live ? (status === "halftime" ? 45 : ri(8, 89)) : finished ? 90 : 0;
+  const ref = pick(REFS);
+  const stad = getStadium(stadiumId);
+  const events = (detailed || finished || live) ? genEvents(home, away, hScore, aScore, finished) : [];
+  const stats = { home: genStats(home.overallRating > away.overallRating), away: genStats(away.overallRating > home.overallRating) };
+  const probHist = [];
+  let ph = 33 + (home.overallRating - away.overallRating);
+  for (let i = 0; i <= 9; i++) { ph += ri(-6, 6); probHist.push({ minute: i * 10, homeWin: Math.max(8, Math.min(84, Math.round(ph))) }); }
+  const cap = stad.capacity;
+  const m = {
+    id: "m" + _matchN, stage, group, round: stage, matchday, homeTeamId: homeId, awayTeamId: awayId,
+    homeScore: hScore, awayScore: aScore, status, minute, addedTime: live && rnd() < 0.4 ? ri(1, 6) : 0,
+    period: status === "halftime" ? "HT" : live ? (minute > 45 ? "2H" : "1H") : finished ? "FT" : "PRE",
+    date: matchdayDate(matchday), kickoffTime: ["12:30","15:00","18:00","21:00"][_matchN % 4],
+    localKickoffTime: ["12:30","15:00","18:00","21:00"][(_matchN + 1) % 4] + " local",
+    stadiumId, referee: ref[0], refereeStrictness: ref[2], attendance: finished || live ? Math.round(cap * (0.82 + rnd() * 0.17)) : 0,
+    capacity: cap, weather: stad.weather, temperature: stad.temperature, pitchCondition: stad.pitchCondition,
+    homeFormation: pick(FORMATIONS), awayFormation: pick(FORMATIONS),
+    lineups: { home: buildLineup(home), away: buildLineup(away) },
+    bench: {}, stats, firstHalfStats: { home: genStats(true), away: genStats(false) }, secondHalfStats: { home: genStats(false), away: genStats(true) },
+    events, probabilityHistory: probHist, currentWinProbability: null,
+    importanceRating: ri(45, 99), chaosRating: ri(10, 95),
+    qualificationImpact: pick(["High","Medium","Decisive","Low"]),
+    manOfTheMatch: pickPlayerName(hScore >= aScore ? home : away),
+    keyMatchup: home.starPlayer + " vs " + away.dangerMan,
+    tacticalNote: home.shortName + " look to exploit " + away.biggestWeakness.toLowerCase() + ".",
+    upsetAlert: (live || finished) && ((home.fifaRank > away.fifaRank && hScore > aScore) || (away.fifaRank > home.fifaRank && aScore > hScore)),
+  };
+  // tag goal scorers into lineup
+  m.events.filter(e => ["goal","penalty_goal"].includes(e.type)).forEach(e => {
+    const side = e.teamId === homeId ? m.lineups.home : m.lineups.away;
+    const p = side.xi.find(x => x.goals === 0) || side.xi[ri(7,10)]; if (p) p.goals++;
+  });
+  MATCHES.push(m);
+  stad.matches.push(m.id);
+  if (live) { stad.isLive = true; }
+  return m;
+}
+function matchdayDate(md) {
+  const base = new Date(2026, 5, 11); base.setDate(base.getDate() + (md - 1) * 3);
+  return base.toISOString().slice(0, 10);
+}
+
+/* Build fixtures: each of 12 groups -> 3 matches across matchdays */
+let si = 0;
+GROUPS.forEach((g, gi) => {
+  const gt = TEAMS.filter(t => t.group === g);
+  const pairs = [[0,1],[2,3],[0,2],[1,3],[0,3],[1,2]];
+  pairs.forEach((p, idx) => {
+    let status = "scheduled";
+    const r = (gi * 6 + idx);
+    if (r < 4) status = "live"; else if (r < 12) status = "finished"; else if (r % 7 === 0) status = "finished";
+    const md = idx < 2 ? 1 : idx < 4 ? 2 : 3;
+    makeMatch(gt[p[0]].id, gt[p[1]].id, status, STADIUMS[si % 16].id, "Group " + g, g, md, r < 8);
+    si++;
+  });
+});
+// ensure >=4 live, >=8 finished, >=12 upcoming already satisfied by counts (72 group matches)
+
+/* live match dynamic state */
+MATCHES.forEach(m => { m.currentWinProbability = calcWP(m); });
+const matchById = Object.fromEntries(MATCHES.map(m => [m.id, m]));
+function getMatch(id) { return matchById[id]; }
+STADIUMS.forEach(s => { s.nextMatchId = s.matches.find(id => getMatch(id).status === "scheduled") || s.matches[0] || null; });
+
+/* ================= WIN PROBABILITY ENGINE ================= */
+function calcWP(match) { return calculateWinProbability(match); }
+function calculateWinProbability(match) {
+  const h = getTeam(match.homeTeamId), a = getTeam(match.awayTeamId);
+  const hs = match.stats.home, as = match.stats.away;
+  // base strength
+  let hStr = h.overallRating * 1.0 + h.attackRating * 0.4 + h.defenseRating * 0.3 + h.goalkeeperRating * 0.2;
+  let aStr = a.overallRating * 1.0 + a.attackRating * 0.4 + a.defenseRating * 0.3 + a.goalkeeperRating * 0.2;
+  if (h.hostAdvantage) hStr += 6;
+  if (a.hostAdvantage) aStr += 6;
+  // form
+  const formScore = t => t.form.reduce((s, r) => s + (r === "W" ? 3 : r === "D" ? 1 : 0), 0);
+  hStr += formScore(h); aStr += formScore(a);
+  // live in-game factors
+  hStr += hs.xG * 6 + hs.shotsOnTarget * 1.5 + hs.bigChances * 1.2 + hs.dangerousAttacks * 0.08 + (hs.fieldTilt - 50) * 0.4 + hs.pressureScore * 0.1;
+  aStr += as.xG * 6 + as.shotsOnTarget * 1.5 + as.bigChances * 1.2 + as.dangerousAttacks * 0.08 + (as.fieldTilt - 50) * 0.4 + as.pressureScore * 0.1;
+  // discipline / fitness
+  hStr -= hs.redCards * 18 + hs.yellowCards * 1.2 + h.injuries * 2 + h.suspensions * 3 + h.fatigueLevel * 0.05;
+  aStr -= as.redCards * 18 + as.yellowCards * 1.2 + a.injuries * 2 + a.suspensions * 3 + a.fatigueLevel * 0.05;
+  // knockout pressure + importance
+  const ko = match.stage !== "Group Stage" && !String(match.stage).startsWith("Group");
+  if (ko) { hStr += (h.overallRating - 80) * 0.3; aStr += (a.overallRating - 80) * 0.3; }
+  hStr += match.importanceRating * 0.02; aStr += match.importanceRating * 0.02;
+
+  // scoreline & time decay
+  const lead = match.homeScore - match.awayScore;
+  const minute = match.minute + (match.addedTime || 0);
+  const timeFactor = match.status === "scheduled" ? 0 : Math.min(1, minute / 95);
+  const leadBoost = lead * (28 + timeFactor * 55);
+  hStr += leadBoost; aStr -= leadBoost;
+
+  let hExp = Math.exp(hStr / 22), aExp = Math.exp(aStr / 22);
+  // draw weight grows when level & late
+  let drawW = (match.status === "scheduled" ? 0.26 : 0.20) + (lead === 0 ? timeFactor * 0.35 : 0) - Math.abs(lead) * 0.05;
+  drawW = Math.max(0.05, drawW);
+  const total = hExp + aExp;
+  let homeWin = (hExp / total) * (1 - drawW) * 100;
+  let awayWin = (aExp / total) * (1 - drawW) * 100;
+  let draw = drawW * 100;
+  // normalize to 100
+  const norm = 100 / (homeWin + draw + awayWin);
+  homeWin = Math.round(homeWin * norm); awayWin = Math.round(awayWin * norm); draw = 100 - homeWin - awayWin;
+
+  const keyFactors = [];
+  if (h.hostAdvantage || a.hostAdvantage) keyFactors.push("🏟️ Host nation advantage");
+  if (hs.redCards || as.redCards) keyFactors.push("🟥 Red card shifts the balance");
+  if (Math.abs(hs.xG - as.xG) > 0.8) keyFactors.push("📊 xG gap of " + Math.abs(hs.xG - as.xG).toFixed(1));
+  if (lead !== 0 && timeFactor > 0.7) keyFactors.push("⏱️ Late lead pressure");
+  if (Math.abs(h.fifaRank - a.fifaRank) > 15) keyFactors.push("🏅 Big FIFA ranking gap");
+  keyFactors.push((homeWin >= awayWin ? h.shortName : a.shortName) + " carry momentum");
+
+  const fav = Math.max(homeWin, draw, awayWin);
+  const confidence = Math.min(96, Math.round(40 + (fav - 33) * 1.6));
+  let explanation;
+  if (match.status === "scheduled") explanation = `Model favours ${homeWin >= awayWin ? h.name : a.name} on ratings, form and venue.`;
+  else if (lead > 0) explanation = `${h.name} lead and the model trends strongly their way as time runs down.`;
+  else if (lead < 0) explanation = `${a.name} are ahead; ${h.name} need a response to swing it back.`;
+  else explanation = `Tight and level — draw probability rising with the clock.`;
+
+  match.currentWinProbability = { homeWin, draw, awayWin, explanation, confidence, keyFactors };
+  return match.currentWinProbability;
+}
+
+/* ================= PLAYERS (80+) ================= */
+const POS = ["GK","RB","CB","LB","CDM","CM","CAM","RW","LW","ST"];
+const PLAYERS = [];
+let pid = 0;
+TEAMS.forEach(team => {
+  const names = [team.starPlayer, team.dangerMan, team.oneToWatch, team.captain];
+  for (let i = 0; i < 4; i++) {
+    pid++;
+    const pos = i === 3 ? "GK" : POS[(pid + i) % POS.length];
+    const gk = pos === "GK";
+    const goals = gk ? 0 : ri(0, 6), assists = gk ? 0 : ri(0, 5);
+    PLAYERS.push({
+      id: "p" + pid, name: names[i], teamId: team.id, position: pos, number: i === 3 ? 1 : ri(2, 23),
+      rating: +(6.4 + rnd() * 2.6).toFixed(2), goals, assists, shots: gk ? 0 : ri(2, 24), shotsOnTarget: gk ? 0 : ri(1, 14),
+      chancesCreated: gk ? 0 : ri(1, 18), tackles: ri(2, 24), interceptions: ri(1, 20), saves: gk ? ri(6, 28) : 0,
+      yellowCards: ri(0, 3), redCards: rnd() < 0.07 ? 1 : 0, foulsCommitted: ri(2, 16), foulsSuffered: ri(2, 18),
+      offsides: gk ? 0 : ri(0, 7), form: Array.from({ length: 5 }, () => ri(5, 9)),
+      heatRating: ri(45, 99), xG: gk ? 0 : +(goals * 0.7 + rnd()).toFixed(2),
+      suspensionWarning: ri(0, 3) === 0 && rnd() < 0.25,
+      young: ri(18, 33) < 22,
+    });
+  }
+});
+const playerById = Object.fromEntries(PLAYERS.map(p => [p.id, p]));
+function getPlayer(id) { return playerById[id]; }
+
+/* ================= KNOCKOUT BRACKET ================= */
+function buildBracket() {
+  const ranked = [...TEAMS].sort((a, b) => a.fifaRank - b.fifaRank);
+  const r32 = [];
+  for (let i = 0; i < 16; i++) r32.push({ a: ranked[i].id, b: ranked[31 - i].id, sa: ri(0,3), sb: ri(0,3), played: i < 8 });
+  function advance(prev) {
+    const next = [];
+    for (let i = 0; i < prev.length; i += 2) {
+      const m1 = prev[i], m2 = prev[i + 1];
+      const w1 = m1.played ? (m1.sa >= m1.sb ? m1.a : m1.b) : null;
+      const w2 = m2 && m2.played ? (m2.sa >= m2.sb ? m2.a : m2.b) : null;
+      next.push({ a: w1, b: w2, sa: w1 ? ri(0,3) : 0, sb: w2 ? ri(0,3) : 0, played: !!(w1 && w2) && rnd() < 0.5 });
+    }
+    return next;
+  }
+  const r16 = advance(r32), qf = advance(r16), sf = advance(qf);
+  const final = advance(sf);
+  const third = [{ a: sf[0].b || null, b: sf[1].b || null, sa: 0, sb: 0, played: false }];
+  return { "Round of 32": r32, "Round of 16": r16, "Quarter-finals": qf, "Semi-finals": sf, "Third-place": third, "Final": final };
+}
+let BRACKET = buildBracket();
+
+/* ================= AGGREGATE CALCS ================= */
+function calculateStandings() {
+  const table = {};
+  GROUPS.forEach(g => table[g] = TEAMS.filter(t => t.group === g).map(t => ({ team: t, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: t.form, fairPlay: ri(0, 6) })));
+  MATCHES.forEach(m => {
+    if (!(m.status === "finished")) return;
+    const g = m.group; if (!table[g]) return;
+    const hr = table[g].find(r => r.team.id === m.homeTeamId), ar = table[g].find(r => r.team.id === m.awayTeamId);
+    if (!hr || !ar) return;
+    hr.p++; ar.p++; hr.gf += m.homeScore; hr.ga += m.awayScore; ar.gf += m.awayScore; ar.ga += m.homeScore;
+    if (m.homeScore > m.awayScore) { hr.w++; ar.l++; hr.pts += 3; }
+    else if (m.homeScore < m.awayScore) { ar.w++; hr.l++; ar.pts += 3; }
+    else { hr.d++; ar.d++; hr.pts++; ar.pts++; }
+  });
+  Object.values(table).forEach(rows => rows.sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || x.fairPlay - y.fairPlay));
+  return table;
+}
+function calculateLiveStandings() {
+  const table = calculateStandings();
+  MATCHES.forEach(m => {
+    if (m.status !== "live" && m.status !== "halftime") return;
+    const rows = table[m.group]; if (!rows) return;
+    const hr = rows.find(r => r.team.id === m.homeTeamId), ar = rows.find(r => r.team.id === m.awayTeamId);
+    if (!hr || !ar) return;
+    hr.gf += m.homeScore; hr.ga += m.awayScore; ar.gf += m.awayScore; ar.ga += m.homeScore; hr.live = ar.live = true;
+    if (m.homeScore > m.awayScore) hr.pts += 3; else if (m.homeScore < m.awayScore) ar.pts += 3; else { hr.pts++; ar.pts++; }
+  });
+  Object.values(table).forEach(rows => rows.sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf));
+  return table;
+}
+function calculateBestThirdPlace() {
+  const st = calculateStandings();
+  const thirds = GROUPS.map(g => ({ g, row: st[g][2] })).filter(x => x.row);
+  thirds.sort((a, b) => b.row.pts - a.row.pts || (b.row.gf - b.row.ga) - (a.row.gf - a.row.ga) || b.row.gf - a.row.gf);
+  return thirds;
+}
+function calculateQualificationImpact(match) {
+  const st = calculateLiveStandings()[match.group] || [];
+  const qualified = st.slice(0, 2).map(r => r.team.shortName);
+  const eliminated = st.slice(3).map(r => r.team.shortName);
+  const canStill = st.slice(1, 3).map(r => r.team.shortName);
+  return {
+    table: st, qualifies: qualified, eliminated, canStillQualify: canStill,
+    bestThird: st[2] ? st[2].team.shortName + " in best-third race" : "—",
+    goalDiff: "Goal difference decisive between " + (st[1]?.team.shortName || "?") + " & " + (st[2]?.team.shortName || "?"),
+    fairPlay: "Fair-play points used if level on all else",
+    nextOpponent: "Likely R32 vs runner-up of Group " + GROUPS[(GROUPS.indexOf(match.group) + 1) % 12],
+    requiredScenario: getTeam(match.homeTeamId).shortName + " need a goal to move into 2nd",
+  };
+}
+function calculateTournamentPulse() {
+  const finished = MATCHES.filter(m => m.status === "finished");
+  const played = finished.length;
+  const totalGoals = finished.reduce((s, m) => s + m.homeScore + m.awayScore, 0);
+  const allEvents = MATCHES.flatMap(m => m.events);
+  const goalEvents = allEvents.filter(e => ["goal","penalty_goal","own_goal"].includes(e.type));
+  const fastest = goalEvents.reduce((min, e) => e.minute < min ? e.minute : min, 99);
+  const biggest = finished.reduce((b, m) => { const d = Math.abs(m.homeScore - m.awayScore); return d > b.d ? { d, m } : b; }, { d: 0, m: finished[0] });
+  return {
+    totalGoals, matchesPlayed: played, avgGoals: played ? +(totalGoals / played).toFixed(2) : 0,
+    biggestWin: biggest.m ? `${getTeam(biggest.m.homeTeamId).shortName} ${biggest.m.homeScore}-${biggest.m.awayScore} ${getTeam(biggest.m.awayTeamId).shortName}` : "—",
+    fastestGoal: fastest + "'", redCards: allEvents.filter(e => e.type === "red_card" || e.type === "second_yellow").length,
+    varDecisions: allEvents.filter(e => e.type.startsWith("var")).length,
+    penaltiesScored: allEvents.filter(e => e.type === "penalty_goal").length,
+    penaltiesMissed: allEvents.filter(e => e.type === "penalty_missed").length,
+  };
+}
+function calculatePlayerLeaders() {
+  const by = (key) => [...PLAYERS].sort((a, b) => b[key] - a[key]);
+  return {
+    scorers: by("goals").slice(0, 20), assists: by("assists").slice(0, 12),
+    contributions: [...PLAYERS].sort((a, b) => (b.goals + b.assists) - (a.goals + a.assists)).slice(0, 12),
+    shots: by("shots").slice(0, 10), shotsOnTarget: by("shotsOnTarget").slice(0, 10),
+    chances: by("chancesCreated").slice(0, 10), saves: by("saves").filter(p => p.position === "GK").slice(0, 10),
+    tackles: by("tackles").slice(0, 10), interceptions: by("interceptions").slice(0, 10),
+    yellows: by("yellowCards").slice(0, 10), reds: by("redCards").filter(p => p.redCards).slice(0, 10),
+    rating: by("rating").slice(0, 12), gks: by("rating").filter(p => p.position === "GK").slice(0, 8),
+    young: by("rating").filter(p => p.young).slice(0, 8), fouls: by("foulsCommitted").slice(0, 10),
+    foulsSuffered: by("foulsSuffered").slice(0, 10), offsides: by("offsides").slice(0, 10),
+    xg: by("xG").slice(0, 10), xgOver: [...PLAYERS].sort((a, b) => (b.goals - b.xG) - (a.goals - a.xG)).slice(0, 10),
+  };
+}
+function calculateTeamForm(teamId) { return getTeam(teamId).form; }
+function calculateExpectedScore(a, b) {
+  const ta = getTeam(a), tb = getTeam(b);
+  const ea = (ta.attackRating - tb.defenseRating) / 18 + 1.3 + (ta.hostAdvantage ? 0.2 : 0);
+  const eb = (tb.attackRating - ta.defenseRating) / 18 + 1.1 + (tb.hostAdvantage ? 0.2 : 0);
+  return { home: Math.max(0, +ea.toFixed(1)), away: Math.max(0, +eb.toFixed(1)) };
+}
+function calculateMatchImportance(match) { return match.importanceRating; }
+
+/* ================= FUTURE API ADAPTERS ================= */
+async function apiWrap(mockFn) { if (DATA_MODE === "mock") return mockFn(); /* replace with fetch('/api/...') */ return mockFn(); }
+const fetchLiveMatches = () => apiWrap(() => MATCHES.filter(m => m.status === "live" || m.status === "halftime"));
+const fetchMatchStats = (id) => apiWrap(() => getMatch(id)?.stats);
+const fetchStandings = () => apiWrap(() => calculateStandings());
+const fetchTeams = () => apiWrap(() => TEAMS);
+const fetchPlayers = () => apiWrap(() => PLAYERS);
+const fetchStadiums = () => apiWrap(() => STADIUMS);
+const fetchSchedule = () => apiWrap(() => [...MATCHES].sort((a, b) => a.date.localeCompare(b.date)));
+
+/* ================= STATE + STORAGE ================= */
+const DEFAULT_SETTINGS = { spoiler: false, compact: false, darker: false, reduceAnim: false, language: "EN",
+  timeFormat: "24h", timezone: "Local", simSpeed: "Normal", showProbability: true, showPercents: true, landing: "dashboard" };
+let SETTINGS = loadSettings();
+let FAVORITES = loadFavorites();
+const STATE = { view: "dashboard", params: {}, mapZoom: 1, search: "" };
+
+function loadSettings() { try { return Object.assign({}, DEFAULT_SETTINGS, JSON.parse(localStorage.getItem("wk_settings") || "{}")); } catch { return { ...DEFAULT_SETTINGS }; } }
+function saveSettings() { localStorage.setItem("wk_settings", JSON.stringify(SETTINGS)); applySettings(); }
+function loadFavorites() { try { return Object.assign({ teams: [], matches: [], players: [], stadiums: [] }, JSON.parse(localStorage.getItem("wk_favs") || "{}")); } catch { return { teams: [], matches: [], players: [], stadiums: [] }; } }
+function saveFavorites() { localStorage.setItem("wk_favs", JSON.stringify(FAVORITES)); }
+function resetLocalStorage() { localStorage.removeItem("wk_settings"); localStorage.removeItem("wk_favs"); SETTINGS = { ...DEFAULT_SETTINGS }; FAVORITES = { teams: [], matches: [], players: [], stadiums: [] }; applySettings(); showToast("All local data reset", "var"); renderApp(); }
+function applySettings() {
+  document.body.classList.toggle("compact", SETTINGS.compact);
+  document.body.classList.toggle("darker", SETTINGS.darker);
+  document.body.classList.toggle("reduce-anim", SETTINGS.reduceAnim);
+}
+function isFav(kind, id) { return FAVORITES[kind]?.includes(id); }
+function toggleFav(kind, id) { const a = FAVORITES[kind]; const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); else a.push(id); saveFavorites(); }
+function toggleFavoriteTeam(id) { toggleFav("teams", id); showToast((isFav("teams", id) ? "★ Added " : "Removed ") + getTeam(id).name, "goal"); }
+function toggleFavoriteMatch(id) { toggleFav("matches", id); showToast(isFav("matches", id) ? "★ Match saved" : "Match removed", "goal"); }
+function toggleFavoriteStadium(id) { toggleFav("stadiums", id); showToast(isFav("stadiums", id) ? "★ Stadium saved" : "Stadium removed", "goal"); }
+function toggleFavoritePlayer(id) { toggleFav("players", id); showToast(isFav("players", id) ? "★ Player saved" : "Player removed", "goal"); }
+
+/* ================= HELPERS ================= */
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function spoiler() { return SETTINGS.spoiler; }
+function fmtScore(m, revealId) {
+  if (spoiler() && (m.status === "finished" || m.status === "live" || m.status === "halftime") && !revealedMatches.has(m.id)) return null;
+  return m.homeScore + " - " + m.awayScore;
+}
+const revealedMatches = new Set();
+function statusBadge(m) {
+  if (m.status === "live") return `<span class="badge live"><span class="dot"></span>${m.minute}'${m.addedTime ? "+" + m.addedTime : ""}</span>`;
+  if (m.status === "halftime") return `<span class="badge live"><span class="dot"></span>HT</span>`;
+  if (m.status === "finished") return `<span class="badge fin">FT</span>`;
+  if (m.status === "penalties") return `<span class="badge gold">PENS</span>`;
+  if (m.status === "extra_time") return `<span class="badge live"><span class="dot"></span>ET</span>`;
+  if (m.status === "postponed") return `<span class="badge red">POSTP</span>`;
+  return `<span class="badge blue">${esc(m.kickoffTime)}</span>`;
+}
+function formPips(form) { return `<span class="form-pips">${form.map(f => `<i class="fp-${f.toLowerCase()}" title="${f}"></i>`).join("")}</span>`; }
+
+/* ================= REUSABLE COMPONENTS ================= */
+function renderBadge(text, cls) { return `<span class="badge ${cls || ""}">${esc(text)}</span>`; }
+function renderTeamBadge(team, showCC) { return `<span class="team-badge"><span class="flag">${team.flag}</span><span>${esc(team.shortName)}</span>${showCC ? `<span class="cc">${esc(team.countryCode)}</span>` : ""}</span>`; }
+function renderSkeleton(n = 3) { return `<div class="grid" style="grid-template-columns:1fr;gap:10px">${Array.from({ length: n }, () => `<div class="skel" style="height:74px"></div>`).join("")}</div>`; }
+function renderEmptyState(emoji, title, msg, cta) {
+  return `<div class="empty"><div class="emoji">${emoji}</div><div class="t">${esc(title)}</div><div>${esc(msg)}</div>${cta ? `<div style="margin-top:14px">${cta}</div>` : ""}</div>`;
+}
+function renderStatRow(label, l, r, max) {
+  const m = max || Math.max(l, r, 1);
+  return `<div class="stat-row"><div class="lbl"><span class="v">${l}</span><span>${esc(label)}</span><span class="v">${r}</span></div>
+    <div class="stat-bar"><i class="l" style="width:${(l / (l + r || 1)) * 100}%"></i><i class="r" style="width:${(r / (l + r || 1)) * 100}%"></i></div></div>`;
+}
+function renderProbabilityBars(wp, h, a) {
+  if (!SETTINGS.showProbability) return `<div class="view-sub">Probability hidden in settings</div>`;
+  return `<div class="prob-bars">
+    <div class="prob-bar"><span>${esc(h.shortName)}</span><div class="track"><i style="width:${wp.homeWin}%;background:var(--wc-blue-soft)"></i></div><span>${wp.homeWin}%</span></div>
+    <div class="prob-bar"><span>Draw</span><div class="track"><i style="width:${wp.draw}%;background:var(--wc-muted-2)"></i></div><span>${wp.draw}%</span></div>
+    <div class="prob-bar"><span>${esc(a.shortName)}</span><div class="track"><i style="width:${wp.awayWin}%;background:var(--wc-gold)"></i></div><span>${wp.awayWin}%</span></div>
+  </div>`;
+}
+function miniProb(m) {
+  const wp = m.currentWinProbability || calcWP(m);
+  if (!SETTINGS.showProbability) return "";
+  return `<div class="miniprob"><i class="h" style="width:${wp.homeWin}%"></i><i class="d" style="width:${wp.draw}%"></i><i class="a" style="width:${wp.awayWin}%"></i></div>`;
+}
+function renderMatchCard(m, opts = {}) {
+  const h = getTeam(m.homeTeamId), a = getTeam(m.awayTeamId), s = getStadium(m.stadiumId);
+  const live = m.status === "live" || m.status === "halftime";
+  const sc = fmtScore(m);
+  const fin = m.status === "finished";
+  const hWin = fin && m.homeScore > m.awayScore, aWin = fin && m.awayScore > m.homeScore;
+  const hasRedH = m.events.some(e => e.teamId === h.id && (e.type === "red_card" || e.type === "second_yellow"));
+  const hasRedA = m.events.some(e => e.teamId === a.id && (e.type === "red_card" || e.type === "second_yellow"));
+  return `<div class="match-card ${live ? "is-live" : ""}" data-act="match" data-id="${m.id}" role="button" tabindex="0" aria-label="Open match ${esc(h.name)} vs ${esc(a.name)}">
+    <div class="mc-top"><span>${esc(m.stage)}${m.group ? " · " + m.matchday + "ᵈ" : ""}</span><span>${statusBadge(m)} <span class="star ${isFav("matches", m.id) ? "on" : ""}" data-act="favmatch" data-id="${m.id}" role="button" aria-label="Favourite">★</span></span></div>
+    <div class="mc-row ${hWin ? "win" : aWin ? "lose" : ""}"><span class="flag">${h.flag}</span><span class="nm">${esc(h.name)} ${hasRedH ? "🟥" : ""}</span><span class="sc">${sc == null ? "·" : sc.split(" - ")[0]}</span></div>
+    <div class="mc-row ${aWin ? "win" : hWin ? "lose" : ""}"><span class="flag">${a.flag}</span><span class="nm">${esc(a.name)} ${hasRedA ? "🟥" : ""}</span><span class="sc">${sc == null ? "·" : sc.split(" - ")[1]}</span></div>
+    ${sc == null ? `<div class="banner warn" style="margin-top:8px;padding:6px 10px"><span>🙈 Score hidden</span><button class="btn sm ghost" data-act="reveal" data-id="${m.id}" style="margin-left:auto">Reveal</button></div>` : miniProb(m)}
+    <div class="mc-foot"><span>🏟️ ${esc(s.city)}</span><span style="margin-left:auto">${esc(s.name.slice(0, 18))}</span></div>
+  </div>`;
+}
+function renderPlayerCard(p) {
+  const t = getTeam(p.teamId);
+  return `<div class="card tight" data-act="player" data-id="${p.id}" role="button" tabindex="0" style="cursor:pointer">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="flag">${t.flag}</span>
+      <div style="flex:1;min-width:0"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}</div><div class="view-sub">${esc(t.shortName)} · ${esc(p.position)} · #${p.number}</div></div>
+      <span class="badge gold">${p.rating}</span>
+      <span class="star ${isFav("players", p.id) ? "on" : ""}" data-act="favplayer" data-id="${p.id}">★</span>
+    </div>
+    <div style="display:flex;gap:14px;margin-top:9px;font-size:12px;color:var(--wc-muted)"><span>⚽ ${p.goals}</span><span>🅰️ ${p.assists}</span><span>🎯 ${p.shotsOnTarget}</span>${p.suspensionWarning ? `<span style="color:var(--wc-yellow-card)">🟨 risk</span>` : ""}</div>
+  </div>`;
+}
+function renderTeamCard(t) {
+  return `<div class="card tight" data-act="team" data-id="${t.id}" role="button" tabindex="0" style="cursor:pointer">
+    <div style="display:flex;align-items:center;gap:11px">
+      <span class="flag" style="font-size:30px">${t.flag}</span>
+      <div style="flex:1;min-width:0"><div style="font-weight:850">${esc(t.name)}</div><div class="view-sub">Group ${t.group} · #${t.fifaRank} · ${esc(t.coach)}</div></div>
+      <span class="star ${isFav("teams", t.id) ? "on" : ""}" data-act="favteam" data-id="${t.id}">★</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      ${renderBadge("OVR " + t.overallRating, "gold")}${renderBadge("★ " + t.starPlayer, "")}
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--wc-muted)">
+      ${formPips(t.form)}<span style="margin-left:auto">Win ${t.tournamentWinChance}%</span><span>Qual ${t.qualificationChance}%</span>
+    </div>
+  </div>`;
+}
+function renderToast(message, type) { showToast(message, type); }
+
+/* ================= NAV / SHELL ================= */
+const NAV = [
+  ["dashboard","🏆","Dashboard"],["live","🔴","Live Matches"],["matches","📋","All Matches"],
+  ["schedule","📅","Schedule"],["groups","🔠","Groups"],["standings","📊","Standings"],
+  ["teams","🛡️","Teams"],["players","👤","Players"],["leaders","🥇","Stats Leaders"],
+  ["map","🗺️","Stadium Map"],["predictions","🔮","Predictions"],["bracket","🏟️","Knockout Bracket"],
+  ["scenarios","🧮","Qualification"],["favorites","⭐","Favorites"],["feed","📡","Live Feed"],["settings","⚙️","Settings"],
+];
+const BOTTOM_NAV = [["dashboard","🏆","Home"],["live","🔴","Live"],["matches","📋","Matches"],["map","🗺️","Map"],["feed","📡","Feed"]];
+const VIEW_TITLES = Object.fromEntries(NAV.map(n => [n[0], n[2]]));
+
+function renderShell() {
+  const liveCount = MATCHES.filter(m => m.status === "live" || m.status === "halftime").length;
+  return `<div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-logo">🏆</div><div><div class="brand-name">WK <span>Live</span></div><div class="brand-tag">World Cup 2026</div></div></div>
+      <div class="nav-section-label">Main</div>
+      ${NAV.map(n => `<button class="nav-item ${STATE.view === n[0] ? "active" : ""}" data-nav="${n[0]}"><span class="ico">${n[1]}</span><span>${n[2]}</span>${n[0] === "live" && liveCount ? `<span class="badge live badge-live"><span class="dot"></span>${liveCount}</span>` : ""}</button>`).join("")}
+      <div style="margin-top:auto;padding-top:14px"><button class="btn block gold" data-act="simulate">⚡ Simulate Event</button></div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <h1>${esc(VIEW_TITLES[STATE.view] || "WK Live")}</h1>
+        <div class="search-wrap">
+          <span class="search-ico">🔍</span>
+          <input class="search-input" id="globalSearch" placeholder="Search teams, players, matches, stadiums…" value="${esc(STATE.search)}" />
+          <div id="searchResults"></div>
+        </div>
+        <button class="icon-btn" data-act="simulate" aria-label="Simulate">⚡</button>
+        <span class="clock" id="liveClock"></span>
+      </header>
+      <main id="viewRoot"></main>
+    </div>
+  </div>
+  <header class="mobile-header">
+    <div class="brand-logo">🏆</div><div class="brand-name">WK <span style="color:var(--wc-gold)">Live</span></div>
+    <div class="search-wrap" style="margin-left:auto">
+      <span class="search-ico">🔍</span>
+      <input class="search-input" id="globalSearchM" placeholder="Search…" value="${esc(STATE.search)}" />
+      <div id="searchResultsM"></div>
+    </div>
+    <button class="icon-btn" data-act="simulate" aria-label="Simulate">⚡</button>
+  </header>
+  <nav class="bottom-nav">
+    ${BOTTOM_NAV.map(n => `<button class="bn ${STATE.view === n[0] ? "active" : ""}" data-nav="${n[0]}"><span class="ico">${n[1]}</span><span>${n[2]}</span></button>`).join("")}
+    <button class="bn ${["teams","settings","favorites"].includes(STATE.view) ? "active" : ""}" data-nav="settings"><span class="ico">⚙️</span><span>More</span></button>
+  </nav>`;
+}
+
+function setActiveNav(view) {
+  document.querySelectorAll("[data-nav]").forEach(el => el.classList.toggle("active", el.getAttribute("data-nav") === view));
+  const t = $("#viewRoot")?.closest(".main")?.querySelector("h1"); if (t) t.textContent = VIEW_TITLES[view] || "WK Live";
+}
+function navigateTo(view, params = {}) {
+  STATE.view = view; STATE.params = params;
+  const root = $("#viewRoot");
+  if (!root) { renderApp(); return; }
+  setActiveNav(view);
+  document.querySelectorAll(".bottom-nav .bn").forEach(el => el.classList.toggle("active", el.getAttribute("data-nav") === view));
+  document.querySelectorAll(".sidebar .nav-item").forEach(el => el.classList.toggle("active", el.getAttribute("data-nav") === view));
+  root.innerHTML = `<div class="view">${VIEWS[view] ? VIEWS[view](params) : renderEmptyState("🤷","Not found","Unknown view")}</div>`;
+  window.scrollTo(0, 0);
+  if (view === "map") initMapInteractions();
+}
+function renderApp() {
+  $("#app").innerHTML = renderShell();
+  navigateTo(STATE.view, STATE.params);
+  startClock();
+}
+
+/* ================= TOAST + MODAL ================= */
+function showToast(message, type = "") {
+  const wrap = $("#toasts"); if (!wrap) return;
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  const icon = type === "goal" ? "⚽" : type === "card" ? "🟨" : type === "var" ? "📺" : type === "alert" ? "🚨" : "🔔";
+  el.innerHTML = `<span style="font-size:17px">${icon}</span><span>${esc(message)}</span>`;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.transition = "opacity .4s, transform .4s"; el.style.opacity = "0"; el.style.transform = "translateX(120%)"; setTimeout(() => el.remove(), 400); }, 3400);
+}
+function renderModal(html) {
+  const root = $("#modal-root");
+  root.innerHTML = `<div class="modal-backdrop" data-act="closemodal"></div><div class="modal"><button class="modal-close" data-act="closemodal" aria-label="Close">✕</button>${html}</div>`;
+  root.classList.add("open");
+}
+function closeModal() { const r = $("#modal-root"); r.classList.remove("open"); r.innerHTML = ""; }
+
+/* ================= GLOBAL SEARCH ================= */
+function runSearch(q) {
+  q = q.trim().toLowerCase();
+  const box = $("#searchResults") || $("#searchResultsM");
+  document.querySelectorAll("#searchResults,#searchResultsM").forEach(b => { if (b) b.innerHTML = ""; });
+  if (!q) return;
+  const res = { Teams: [], Players: [], Matches: [], Stadiums: [], Groups: [], Referees: [] };
+  TEAMS.filter(t => t.name.toLowerCase().includes(q) || t.shortName.toLowerCase().includes(q)).slice(0, 5).forEach(t => res.Teams.push({ label: t.flag + " " + t.name, act: "team", id: t.id }));
+  PLAYERS.filter(p => p.name.toLowerCase().includes(q)).slice(0, 5).forEach(p => res.Players.push({ label: "👤 " + p.name + " · " + getTeam(p.teamId).shortName, act: "player", id: p.id }));
+  MATCHES.filter(m => getTeam(m.homeTeamId).name.toLowerCase().includes(q) || getTeam(m.awayTeamId).name.toLowerCase().includes(q)).slice(0, 5).forEach(m => res.Matches.push({ label: "⚽ " + getTeam(m.homeTeamId).shortName + " v " + getTeam(m.awayTeamId).shortName, act: "match", id: m.id }));
+  STADIUMS.filter(s => s.name.toLowerCase().includes(q) || s.city.toLowerCase().includes(q)).slice(0, 5).forEach(s => res.Stadiums.push({ label: "🏟️ " + s.name, act: "stadium", id: s.id }));
+  GROUPS.filter(g => ("group " + g).includes(q) || g.toLowerCase() === q).slice(0, 4).forEach(g => res.Groups.push({ label: "🔠 Group " + g, act: "group", id: g }));
+  [...new Set(MATCHES.map(m => m.referee))].filter(r => r.toLowerCase().includes(q)).slice(0, 4).forEach(r => res.Referees.push({ label: "👨‍⚖️ " + r, act: "noop", id: r }));
+  const any = Object.values(res).some(a => a.length);
+  const html = any ? Object.entries(res).filter(([, a]) => a.length).map(([grp, a]) =>
+    `<div class="grp">${grp}</div>${a.map(r => `<div class="res" data-act="${r.act}" data-id="${esc(r.id)}">${esc(r.label)}</div>`).join("")}`).join("")
+    : `<div class="grp">No results for “${esc(q)}”</div>`;
+  document.querySelectorAll("#searchResults,#searchResultsM").forEach(b => { if (b) b.innerHTML = html; });
+}
+
+/* ================= CLOCK ================= */
+let clockTimer = null;
+function startClock() {
+  const upd = () => { const el = $("#liveClock"); if (el) { const d = new Date(); el.textContent = SETTINGS.timeFormat === "12h" ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : d.toTimeString().slice(0, 5); } };
+  upd(); if (clockTimer) clearInterval(clockTimer); clockTimer = setInterval(upd, 1000 * 30);
+}
+
+/* ================= CHART HELPERS (SVG) ================= */
+function lineChart(points, color, h = 70) {
+  if (!points.length) return "";
+  const w = 300, max = Math.max(...points), min = Math.min(...points), rng = max - min || 1;
+  const pts = points.map((v, i) => `${(i / (points.length - 1)) * w},${h - ((v - min) / rng) * (h - 8) - 4}`).join(" ");
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="height:${h}px"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/><polyline points="0,${h} ${pts} ${w},${h}" fill="${color}" opacity="0.12"/></svg>`;
+}
+function momentumChart(events) {
+  const buckets = Array(18).fill(0);
+  events.forEach(e => { const b = Math.min(17, Math.floor(e.minute / 5)); const w = e.type.includes("goal") ? 4 : e.type.includes("shot") || e.type === "big_chance" ? 2 : e.type.includes("corner") ? 1 : 0; buckets[b] += (e.teamId && e.teamId.endsWith("1") ? w : -w) || (Math.random() < .5 ? w : -w); });
+  const w = 300, h = 80, mid = h / 2, max = Math.max(4, ...buckets.map(Math.abs));
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" style="height:${h}px"><line x1="0" y1="${mid}" x2="${w}" y2="${mid}" stroke="rgba(255,255,255,.15)"/>${buckets.map((v, i) => { const bh = (Math.abs(v) / max) * (mid - 4); return `<rect x="${i * (w / 18) + 2}" y="${v >= 0 ? mid - bh : mid}" width="${w / 18 - 3}" height="${bh}" fill="${v >= 0 ? "var(--wc-blue-soft)" : "var(--wc-gold)"}" rx="2"/>`; }).join("")}</svg>`;
+}
+function sparkline(vals) { const max = Math.max(...vals, 1); return `<div class="spark">${vals.map(v => `<i style="height:${(v / max) * 100}%"></i>`).join("")}</div>`; }
+function ringMeter(pct, label) { return `<div class="ring-meter" style="--p:${pct}"><div class="inner">${label != null ? label : pct + "%"}</div></div>`; }
+
+/* ================= DASHBOARD ================= */
+function renderDashboard() {
+  const liveMatches = MATCHES.filter(m => m.status === "live" || m.status === "halftime").sort((a, b) => b.importanceRating - a.importanceRating);
+  const hero = liveMatches[0] || MATCHES.find(m => m.status === "scheduled");
+  const pulse = calculateTournamentPulse();
+  const leaders = calculatePlayerLeaders();
+  const today = MATCHES.slice(0, 6);
+  const goals = MATCHES.flatMap(m => m.events.filter(e => ["goal", "penalty_goal"].includes(e.type)).map(e => ({ e, m }))).slice(0, 6);
+  const cards = MATCHES.flatMap(m => m.events.filter(e => ["yellow_card", "red_card", "second_yellow"].includes(e.type)).map(e => ({ e, m }))).slice(0, 6);
+  const vars = MATCHES.flatMap(m => m.events.filter(e => e.type.startsWith("var")).map(e => ({ e, m }))).slice(0, 5);
+  const liveStand = calculateLiveStandings()[hero ? hero.group : "A"] || calculateLiveStandings()["A"];
+  const nextBig = MATCHES.filter(m => m.status === "scheduled").sort((a, b) => b.importanceRating - a.importanceRating)[0];
+  const favTeams = FAVORITES.teams.map(getTeam).filter(Boolean);
+
+  let heroHtml = "";
+  if (hero) {
+    const h = getTeam(hero.homeTeamId), a = getTeam(hero.awayTeamId), s = getStadium(hero.stadiumId), wp = calcWP(hero), sc = fmtScore(hero);
+    heroHtml = `<div class="card col-8" style="background:linear-gradient(135deg,rgba(0,87,255,.18),rgba(214,178,94,.08));position:relative;overflow:hidden">
+      <div class="card-title">${hero.status === "live" || hero.status === "halftime" ? `<span class="badge live"><span class="dot"></span>LIVE</span>` : renderBadge("UP NEXT", "blue")} ${esc(hero.stage)} <span class="more" data-act="match" data-id="${hero.id}">Open Match Center →</span></div>
+      <div class="scoreboard">
+        <div><div class="tflag">${h.flag}</div><div style="font-weight:800;margin-top:4px">${esc(h.shortName)}</div></div>
+        <div><div class="big">${sc == null ? "🙈" : sc}</div><div class="view-sub">${hero.status === "live" ? hero.minute + "'" : esc(hero.kickoffTime)} · ${esc(s.name)}</div></div>
+        <div><div class="tflag">${a.flag}</div><div style="font-weight:800;margin-top:4px">${esc(a.shortName)}</div></div>
+      </div>
+      ${renderProbabilityBars(wp, h, a)}
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn primary" data-act="match" data-id="${hero.id}">Open Match Center</button>
+        <button class="btn ghost" data-act="favmatch" data-id="${hero.id}">★ Favourite</button>
+      </div></div>`;
+  }
+
+  return `<div class="grid dash-grid">
+    ${heroHtml}
+    <div class="card col-4"><div class="card-title">📈 Tournament Pulse</div>
+      <div class="kvs">
+        <div class="kv"><div class="k">Total Goals</div><div class="v">${pulse.totalGoals}</div></div>
+        <div class="kv"><div class="k">Matches</div><div class="v">${pulse.matchesPlayed}</div></div>
+        <div class="kv"><div class="k">Avg Goals</div><div class="v">${pulse.avgGoals}</div></div>
+        <div class="kv"><div class="k">Red Cards</div><div class="v">${pulse.redCards}</div></div>
+        <div class="kv"><div class="k">VAR Calls</div><div class="v">${pulse.varDecisions}</div></div>
+        <div class="kv"><div class="k">Pens ✓/✗</div><div class="v sm">${pulse.penaltiesScored}/${pulse.penaltiesMissed}</div></div>
+        <div class="kv"><div class="k">Fastest Goal</div><div class="v sm">${pulse.fastestGoal}</div></div>
+        <div class="kv"><div class="k">Biggest Win</div><div class="v sm">${esc(pulse.biggestWin)}</div></div>
+      </div></div>
+
+    <div class="card col-12"><div class="card-title">🔴 Live Now <span class="more" data-nav="live">View all →</span></div>
+      ${liveMatches.length ? `<div class="scroll-x">${liveMatches.map(m => `<div style="width:300px">${renderMatchCard(m)}</div>`).join("")}</div>` : renderEmptyState("⏳", "No live matches", "Check back at kickoff or simulate an event")}</div>
+
+    <div class="card col-8"><div class="card-title">📅 Today's Matches <span class="more" data-nav="matches">All →</span></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${today.map(m => renderMatchCard(m)).join("")}</div></div>
+
+    <div class="card col-4"><div class="card-title">⚽ Latest Goals</div>
+      ${spoiler() ? renderEmptyState("🙈", "Hidden", "Goal feed hidden in spoiler mode") : (goals.length ? goals.map(({ e, m }) => `<div class="mc-row" data-act="match" data-id="${m.id}" style="cursor:pointer"><span class="ei">⚽</span><div style="flex:1"><b>${esc(e.playerName)}</b> <span class="view-sub">${evTime(e.minute, e.addedMinute)}</span><div class="view-sub">${esc(getTeam(e.teamId).shortName)} · ${esc(getTeam(m.homeTeamId).shortName)} v ${esc(getTeam(m.awayTeamId).shortName)}</div></div></div>`).join("") : renderEmptyState("⚽", "No goals yet", ""))}</div>
+
+    <div class="card col-4"><div class="card-title">🟨 Latest Cards</div>
+      ${cards.length ? cards.map(({ e, m }) => `<div class="mc-row" data-act="match" data-id="${m.id}" style="cursor:pointer"><span class="ei">${e.type === "yellow_card" ? "🟨" : e.type === "second_yellow" ? "🟨🟥" : "🟥"}</span><div style="flex:1"><b>${esc(e.playerName)}</b> <span class="view-sub">${evTime(e.minute, e.addedMinute)}</span><div class="view-sub">${esc(getTeam(e.teamId).shortName)} · ${esc(e.cardReason || "Foul")}</div></div></div>`).join("") : renderEmptyState("🟨", "Clean so far", "")}</div>
+
+    <div class="card col-4"><div class="card-title">📺 VAR Watch</div>
+      ${vars.length ? vars.map(({ e, m }) => { const st = e.type.includes("confirmed") || e.type.includes("given") ? ["Confirmed", "good"] : e.type === "var_check" ? ["Checking", "warn"] : ["Overturned", "bad"]; return `<div class="banner ${st[1]}" data-act="match" data-id="${m.id}" style="cursor:pointer;margin:6px 0"><span>📺</span><span style="flex:1">${esc(e.description)} · ${esc(getTeam(e.teamId).shortName)}</span><span>${st[0]}</span></div>`; }).join("") : renderEmptyState("📺", "No VAR drama", "")}</div>
+
+    <div class="card col-4"><div class="card-title">📊 As It Stands · Group ${hero ? hero.group : "A"}</div>
+      <table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">Pts</th><th class="num">GD</th></tr></thead><tbody>
+      ${liveStand.map((r, i) => `<tr class="${i < 2 ? "qual" : i === 2 ? "risk" : "elim"}"><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team)}${r.live ? ` <span class="badge live"><span class="dot"></span></span>` : ""}</td><td class="num"><b>${r.pts}</b></td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td></tr>`).join("")}
+      </tbody></table></div>
+
+    <div class="card col-4"><div class="card-title">🥇 Top Scorers <span class="more" data-nav="leaders">More →</span></div>
+      ${leaders.scorers.slice(0, 5).map((p, i) => `<div class="mc-row" data-act="player" data-id="${p.id}" style="cursor:pointer"><span style="width:18px;color:var(--wc-gold);font-weight:800">${i + 1}</span><span class="flag">${getTeam(p.teamId).flag}</span><span style="flex:1">${esc(p.name)}</span><b>${p.goals}</b></div>`).join("")}</div>
+
+    <div class="card col-4"><div class="card-title">⭐ Your Favourites</div>
+      ${favTeams.length ? favTeams.map(t => `<div class="mc-row" data-act="team" data-id="${t.id}" style="cursor:pointer"><span class="flag">${t.flag}</span><span style="flex:1">${esc(t.name)}</span><span class="badge gold">Win ${t.tournamentWinChance}%</span></div>`).join("") : renderEmptyState("⭐", "No favourites yet", "Tap the star on any team", `<button class="btn primary" data-nav="teams">Browse Teams</button>`)}</div>
+
+    ${nextBig ? `<div class="card col-4"><div class="card-title">⏳ Big Match Countdown</div>
+      <div style="text-align:center;padding:6px 0"><div style="font-size:30px">${getTeam(nextBig.homeTeamId).flag} vs ${getTeam(nextBig.awayTeamId).flag}</div>
+      <div style="font-weight:850;margin:6px 0">${esc(getTeam(nextBig.homeTeamId).name)} v ${esc(getTeam(nextBig.awayTeamId).name)}</div>
+      <div class="badge gold" id="bigCountdown" data-date="${nextBig.date}">${esc(nextBig.date)} · ${esc(nextBig.kickoffTime)}</div>
+      <div style="margin-top:10px"><button class="btn primary" data-act="match" data-id="${nextBig.id}">Preview</button></div></div></div>` : ""}
+  </div>`;
+}
+
+/* ================= MATCH DETAIL ================= */
+let MD_TAB = "summary", TL_FILTER = "all", STATS_HALF = "full", PITCH_FILTER = "all";
+function renderMatchDetail(matchId) {
+  const m = getMatch(matchId); if (!m) return renderEmptyState("🤷", "Match not found", "");
+  const h = getTeam(m.homeTeamId), a = getTeam(m.awayTeamId), s = getStadium(m.stadiumId);
+  const wp = calcWP(m), sc = fmtScore(m);
+  const hGoals = m.events.filter(e => ["goal", "penalty_goal"].includes(e.type) && e.teamId === h.id);
+  const aGoals = m.events.filter(e => ["goal", "penalty_goal"].includes(e.type) && e.teamId === a.id);
+  const hRed = m.events.some(e => e.teamId === h.id && (e.type === "red_card" || e.type === "second_yellow"));
+  const aRed = m.events.some(e => e.teamId === a.id && (e.type === "red_card" || e.type === "second_yellow"));
+  const tabs = ["summary", "stats", "timeline", "lineups", "pitch", "predictions", "venue", "qualification"];
+  const tabLabels = { summary: "Summary", stats: "Stats", timeline: "Timeline", lineups: "Lineups", pitch: "Pitch Map", predictions: "Predictions", venue: "Venue", qualification: "Qual. Impact" };
+  return `<div class="view-head" style="margin-bottom:10px">
+      <button class="icon-btn" data-act="back" aria-label="Back">←</button>
+      <div><div class="view-title" style="font-size:18px">${esc(h.name)} v ${esc(a.name)}</div><div class="view-sub">${esc(m.stage)} · 🏟️ ${esc(s.name)} · 👨‍⚖️ ${esc(m.referee)} · ${esc(m.weather)} ${m.temperature}° · 👥 ${m.attendance.toLocaleString()}</div></div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="icon-btn" data-act="favmatch" data-id="${m.id}" aria-label="Favourite">${isFav("matches", m.id) ? "⭐" : "☆"}</button>
+        <button class="icon-btn" data-act="share" data-id="${m.id}" aria-label="Share">📤</button>
+        <button class="icon-btn" data-act="copylink" data-id="${m.id}" aria-label="Copy link">🔗</button>
+      </div></div>
+    <div class="card">
+      <div class="scoreboard">
+        <div><div class="tflag">${h.flag}</div><div style="font-weight:850;margin-top:4px">${esc(h.name)} ${hRed ? "🟥" : ""}</div><div class="view-sub">${esc(m.homeFormation)} · ${esc(h.coach)}</div></div>
+        <div><div class="big">${sc == null ? `<button class="btn sm" data-act="reveal" data-id="${m.id}">Reveal</button>` : sc}</div><div>${statusBadge(m)}</div></div>
+        <div><div class="tflag">${a.flag}</div><div style="font-weight:850;margin-top:4px">${esc(a.name)} ${aRed ? "🟥" : ""}</div><div class="view-sub">${esc(m.awayFormation)} · ${esc(a.coach)}</div></div>
+      </div>
+      ${sc != null && !spoiler() ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:6px"><div class="view-sub">${hGoals.map(g => `⚽ ${esc(g.playerName)} ${evTime(g.minute, g.addedMinute)}`).join("<br>")}</div><div class="view-sub" style="text-align:right">${aGoals.map(g => `${evTime(g.minute, g.addedMinute)} ${esc(g.playerName)} ⚽`).join("<br>")}</div></div>` : ""}
+    </div>
+    <div class="tabs" style="margin-top:14px">${tabs.map(t => `<button class="tab ${MD_TAB === t ? "active" : ""}" data-act="mdtab" data-tab="${t}" data-id="${m.id}">${tabLabels[t]}</button>`).join("")}</div>
+    <div id="mdTabContent">${renderMDTab(m, MD_TAB)}</div>`;
+}
+function renderMDTab(m, tab) {
+  const h = getTeam(m.homeTeamId), a = getTeam(m.awayTeamId);
+  if (tab === "summary") return mdSummary(m, h, a);
+  if (tab === "stats") return mdStats(m, h, a);
+  if (tab === "timeline") return mdTimeline(m, h, a);
+  if (tab === "lineups") return mdLineups(m, h, a);
+  if (tab === "pitch") return mdPitch(m, h, a);
+  if (tab === "predictions") return mdPredictions(m, h, a);
+  if (tab === "venue") return mdVenue(m);
+  if (tab === "qualification") return mdQualification(m);
+  return "";
+}
+function mdSummary(m, h, a) {
+  const wp = calcWP(m), hs = m.stats.home, as = m.stats.away;
+  const moments = m.events.filter(e => e.isMajor).slice(0, 6);
+  const lead = m.homeScore - m.awayScore;
+  let banner = "";
+  if (m.upsetAlert) banner += `<div class="banner warn"><span>⚡</span> Upset alert — underdog ahead!</div>`;
+  if ((m.status === "live") && lead === 0 && m.minute > 75) banner += `<div class="banner info"><span>⏱️</span> Tight finish — draw probability climbing</div>`;
+  banner += `<div class="banner good"><span>🔝</span> ${esc(h.shortName)} currently top of Group ${m.group} scenario</div>`;
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+    ${banner ? `<div style="grid-column:1/-1">${banner}</div>` : ""}
+    <div class="card"><div class="card-title">🔑 Key Moments</div>${moments.length ? moments.map(e => `<div class="mc-row"><span class="ei">${EV_ICON[e.type] || "•"}</span><div style="flex:1"><b>${esc(e.playerName || e.description)}</b> <span class="view-sub">${evTime(e.minute, e.addedMinute)}</span><div class="view-sub">${esc(getTeam(e.teamId)?.shortName || "")} · ${esc(e.description)}</div></div></div>`).join("") : renderEmptyState("📋", "No major moments yet", "")}</div>
+    <div class="card"><div class="card-title">⚽ Goals</div>${m.events.filter(e => ["goal", "penalty_goal", "own_goal"].includes(e.type)).map(e => `<div class="mc-row"><span class="ei">${EV_ICON[e.type]}</span><div style="flex:1"><b>${esc(e.playerName)}</b> ${e.secondaryPlayerName ? `<span class="view-sub">(🅰️ ${esc(e.secondaryPlayerName)})</span>` : ""}<div class="view-sub">${esc(getTeam(e.teamId).shortName)} · ${evTime(e.minute, e.addedMinute)} · ${esc(e.description)}</div></div></div>`).join("") || renderEmptyState("⚽", "Goalless", "")}</div>
+    <div class="card"><div class="card-title">🏅 Man of the Match</div><div style="text-align:center;padding:10px"><div style="font-size:40px">⭐</div><div style="font-weight:850;font-size:18px">${esc(m.manOfTheMatch)}</div><div class="view-sub">Match rating 9.${ri(0, 6)}</div></div></div>
+    <div class="card"><div class="card-title">🔮 Win Probability</div>${renderProbabilityBars(wp, h, a)}<div class="view-sub" style="margin-top:8px">${esc(wp.explanation)}</div></div>
+    <div class="card" style="grid-column:1/-1"><div class="card-title">⚡ Quick Stats</div>
+      ${renderStatRow("Possession %", hs.possession, as.possession)}
+      ${renderStatRow("Shots", hs.shots, as.shots)}
+      ${renderStatRow("xG", hs.xG, as.xG)}
+      ${renderStatRow("Corners", hs.corners, as.corners)}
+      ${renderStatRow("Fouls", hs.fouls, as.fouls)}
+      <div style="display:flex;gap:14px;margin-top:12px">
+        <div class="kv" style="flex:1"><div class="k">Match Intensity</div><div class="v">${m.importanceRating}</div></div>
+        <div class="kv" style="flex:1"><div class="k">Chaos Rating</div><div class="v">${m.chaosRating}</div></div>
+        <div class="kv" style="flex:1"><div class="k">Confidence</div><div class="v">${wp.confidence}%</div></div>
+      </div></div>
+  </div>`;
+}
+function mdStats(m, h, a) {
+  const set = STATS_HALF === "1h" ? m.firstHalfStats : STATS_HALF === "2h" ? m.secondHalfStats : m.stats;
+  const hs = set.home, as = set.away;
+  const sec = (title, rows) => `<div class="card"><div class="card-title">${title}</div>${rows.map(([l, k]) => renderStatRow(l, hs[k], as[k])).join("")}</div>`;
+  return `<div class="seg" style="margin-bottom:14px">
+      <button class="${STATS_HALF === "1h" ? "active" : ""}" data-act="statshalf" data-half="1h" data-id="${m.id}">1st Half</button>
+      <button class="${STATS_HALF === "2h" ? "active" : ""}" data-act="statshalf" data-half="2h" data-id="${m.id}">2nd Half</button>
+      <button class="${STATS_HALF === "full" ? "active" : ""}" data-act="statshalf" data-half="full" data-id="${m.id}">Full Match</button>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">🎯 Shooting</div>${[["Shots", "shots"], ["On Target", "shotsOnTarget"], ["Off Target", "shotsOffTarget"], ["Blocked", "blockedShots"], ["Inside Box", "shotsInsideBox"], ["Woodwork", "woodwork"], ["xG", "xG"], ["Big Chances", "bigChances"]].map(([l, k]) => renderStatRow(l, hs[k], as[k])).join("")}</div>
+    <div class="card"><div class="card-title">📈 Possession & Threat</div>
+      ${renderStatRow("Possession %", hs.possession, as.possession)}
+      ${renderStatRow("Field Tilt %", hs.fieldTilt, as.fieldTilt)}
+      ${renderStatRow("Dangerous Attacks", hs.dangerousAttacks, as.dangerousAttacks)}
+      ${renderStatRow("Counter Attacks", hs.counterAttacks, as.counterAttacks)}
+      ${renderStatRow("Touches in Box", hs.touchesInBox, as.touchesInBox)}
+      <div class="card-title" style="margin-top:14px">xG Flow</div>${lineChart(m.probabilityHistory.map(p => p.homeWin), "var(--wc-gold)", 60)}
+      <div class="card-title" style="margin-top:10px">Momentum</div>${momentumChart(m.events)}
+      <div style="display:flex;gap:12px;margin-top:10px">
+        <div style="flex:1"><div class="view-sub">Field Tilt</div><div class="stat-bar" style="height:10px"><i class="l" style="width:${hs.fieldTilt}%"></i><i class="r" style="width:${as.fieldTilt}%"></i></div></div>
+        <div style="flex:1"><div class="view-sub">Pressure</div><div class="stat-bar" style="height:10px"><i class="l" style="width:${hs.pressureScore}%"></i><i class="r" style="width:${as.pressureScore}%"></i></div></div>
+      </div></div>
+    ${sec("🅿️ Passing", [["Passes", "passes"], ["Pass Accuracy %", "passAccuracy"], ["Long Balls", "longBalls"], ["Long Ball %", "longBallAccuracy"], ["Crosses", "crosses"], ["Cross Accuracy %", "crossAccuracy"]])}
+    ${sec("🛡️ Defending", [["Tackles", "tackles"], ["Tackles Won", "tacklesWon"], ["Interceptions", "interceptions"], ["Clearances", "clearances"], ["Duels Won", "duelsWon"], ["Aerials Won", "aerialDuelsWon"], ["Recoveries", "recoveries"]])}
+    ${sec("🧤 Goalkeeping", [["Saves", "saves"], ["Punches", "goalkeeperPunches"], ["Distribution %", "goalkeeperDistribution"], ["Goal Kicks", "goalKicks"]])}
+    ${sec("🟨 Discipline", [["Fouls", "fouls"], ["Fouls Suffered", "foulsSuffered"], ["Yellow Cards", "yellowCards"], ["Red Cards", "redCards"], ["Offsides", "offsides"]])}
+    ${sec("⛳ Set Pieces", [["Corners", "corners"], ["Free Kicks", "freeKicks"], ["Throw-ins", "throwIns"], ["Set Pieces Won", "setPiecesWon"], ["Set Pieces Conceded", "setPiecesConceded"]])}
+    </div>`;
+}
+const TL_FILTERS = { all: () => true, goals: e => e.type.includes("goal"), cards: e => e.type.includes("card") || e.type === "second_yellow", var: e => e.type.startsWith("var"), subs: e => e.type === "substitution", offsides: e => e.type === "offside", fouls: e => e.type === "foul" || e.type === "handball", shots: e => e.type.includes("shot") || e.type === "big_chance" || e.type === "big_chance_missed" || e.type === "save" || e.type === "woodwork", penalties: e => e.type.includes("penalty") };
+function mdTimeline(m, h, a) {
+  if (spoiler()) return renderEmptyState("🙈", "Timeline hidden", "Spoiler mode is on");
+  const evs = m.events.filter(TL_FILTERS[TL_FILTER]).filter(e => !["kickoff"].includes(e.type));
+  return `<div class="chip-row" style="margin-bottom:14px">${Object.keys(TL_FILTERS).map(f => `<button class="chip ${TL_FILTER === f ? "active" : ""}" data-act="tlfilter" data-filter="${f}" data-id="${m.id}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div>
+    <div class="tl"><div class="tl-mid"></div>${evs.length ? evs.map(e => {
+      const home = e.teamId === h.id;
+      let extra = "";
+      if (e.type === "substitution") extra = ` · ⬆️ ${esc(e.secondaryPlayerName)} ⬇️ ${esc(e.playerName)} (${esc(e.substitutionReason)})`;
+      else if (e.type === "foul") extra = ` · ${esc(e.cardReason || "Foul")}`;
+      else if (e.type.includes("card")) extra = ` · ${esc(e.cardReason || "")}`;
+      else if (e.type.startsWith("var")) extra = ` · ${esc(e.varDecision)}`;
+      else if (e.type === "injury") extra = ` · severity ${pick(["minor", "knock", "serious"])}`;
+      else if (e.secondaryPlayerName) extra = ` · 🅰️ ${esc(e.secondaryPlayerName)}`;
+      const ev = `<div class="tl-ev ${home ? "" : "right"} ${e.isMajor ? "major" : ""}"><span class="ei">${EV_ICON[e.type] || "•"}</span><div><b>${esc(e.playerName || e.description)}</b><div class="view-sub">${esc(getTeam(e.teamId)?.shortName || "")}${extra}</div></div></div>`;
+      return `<div class="tl-item">${home ? ev : `<div></div>`}<div class="tl-min">${evTime(e.minute, e.addedMinute)}</div>${home ? `<div></div>` : ev}</div>`;
+    }).join("") : `<div style="padding:20px">${renderEmptyState("🔍", "No events", "No events match this filter")}</div>`}</div>`;
+}
+function mdLineups(m, h, a) {
+  const renderXI = (team, lineup, formation) => `<div class="card"><div class="card-title">${team.flag} ${esc(team.shortName)} · ${esc(formation)} · ${esc(team.coach)}</div>
+    <div class="pitch">${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(() => "").join("")}
+      ${Array.from({ length: 11 }, (_, i) => `<div class="stripe" style="top:${i * 9.09}%"></div>`).join("")}
+      <div class="center-line"></div><div class="center-circle"></div>
+      ${lineup.xi.map(p => `<div class="player-dot" style="left:${p.x}%;top:${p.y}%"><div class="pd" style="background:${p.captain ? "var(--wc-gold)" : "var(--wc-blue)"};color:#fff">${p.num}${p.goals ? `<span class="mk">${"⚽".repeat(p.goals)}</span>` : p.yellow ? `<span class="mk">🟨</span>` : p.subbedOff ? `<span class="mk">🔻</span>` : ""}</div><div class="pn">${esc(p.name.split(" ").pop())}${p.captain ? " (C)" : ""}</div></div>`).join("")}
+    </div>
+    <div class="card-title" style="margin-top:14px">Bench</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${lineup.bench.map(p => `<span class="badge ${p.subbedOn ? "gold" : ""}">${p.num} ${esc(p.name)} · ${p.rating}${p.subbedOn ? " 🔺" : ""}</span>`).join("")}</div></div>`;
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">${renderXI(h, m.lineups.home, m.homeFormation)}${renderXI(a, m.lineups.away, m.awayFormation)}</div>`;
+}
+function mdPitch(m, h, a) {
+  const colorFor = t => t.includes("goal") ? "var(--wc-live-green)" : t.includes("shot") || t === "big_chance" ? "var(--wc-blue-soft)" : t === "foul" || t === "handball" ? "var(--wc-orange)" : t.includes("card") ? "var(--wc-yellow-card)" : t === "offside" ? "#a78bfa" : t === "save" ? "var(--wc-silver)" : t.startsWith("var") ? "#ec4899" : t === "corner" ? "var(--wc-gold)" : "var(--wc-muted)";
+  const filters = ["all", "goal", "shot", "foul", "card", "offside", "save", "corner", "var"];
+  const evs = m.events.filter(e => e.x && e.y && !["kickoff", "halftime", "fulltime", "second_half_start"].includes(e.type)).filter(e => PITCH_FILTER === "all" || e.type.includes(PITCH_FILTER) || (PITCH_FILTER === "var" && e.type.startsWith("var")));
+  return `<div class="chip-row" style="margin-bottom:14px">${filters.map(f => `<button class="chip ${PITCH_FILTER === f ? "active" : ""}" data-act="pitchfilter" data-filter="${f}" data-id="${m.id}">${f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div>
+    <div class="card"><div class="pitch horiz">${Array.from({ length: 11 }, (_, i) => `<div class="stripe" style="left:${i * 9.09}%;top:0;bottom:0;width:9.09%;height:100%"></div>`).join("")}<div class="center-line" style="left:50%;top:8px;bottom:8px;width:2px;right:auto;height:auto"></div><div class="center-circle"></div>
+      ${evs.map(e => `<div class="event-dot" style="left:${e.x}%;top:${e.y}%;background:${colorFor(e.type)}" data-act="pitchdot" data-info="${esc(e.playerName + " · " + e.description + " · " + evTime(e.minute, e.addedMinute))}" title="${esc(e.playerName)} ${evTime(e.minute, e.addedMinute)}"></div>`).join("")}
+    </div>
+    <div class="view-sub" style="margin-top:10px">Tap a dot for details · ${evs.length} events plotted</div></div>`;
+}
+function mdPredictions(m, h, a) {
+  const wp = calcWP(m), exp = calculateExpectedScore(h.id, a.id);
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">🔮 Match Outcome</div>${renderProbabilityBars(wp, h, a)}
+      <div style="display:flex;justify-content:space-around;margin-top:14px;align-items:center">${ringMeter(wp.confidence, wp.confidence + "%")}<div><div class="view-sub">Expected Score</div><div style="font-size:24px;font-weight:850">${exp.home} - ${exp.away}</div></div></div></div>
+    <div class="card"><div class="card-title">📜 Win Probability History</div>${lineChart(m.probabilityHistory.map(p => p.homeWin), "var(--wc-blue-soft)", 80)}<div class="view-sub">${esc(h.shortName)} win % over time</div></div>
+    <div class="card"><div class="card-title">🔑 Key Factors</div>${wp.keyFactors.map(f => `<div class="banner info" style="margin:6px 0">${esc(f)}</div>`).join("")}</div>
+    <div class="card"><div class="card-title">🧠 Analysis</div><p style="font-size:14px;color:var(--wc-silver)">${esc(wp.explanation)} ${esc(m.tacticalNote)}</p>
+      <div class="view-sub" style="margin-top:10px">Injury impact: ${h.injuries + a.injuries} players out · Suspension impact: ${h.suspensions + a.suspensions} · Momentum favours ${wp.homeWin >= wp.awayWin ? h.shortName : a.shortName}.</div>
+      ${m.upsetAlert ? `<div class="banner warn" style="margin-top:10px"><span>⚡</span> Underdog upset brewing</div>` : ""}
+      <div class="banner ${wp.homeWin > 50 || wp.awayWin > 50 ? "good" : "info"}" style="margin-top:8px"><span>📊</span> What changed: live xG and field tilt shifted the model ${ri(3, 12)}% this half.</div></div>
+  </div>`;
+}
+function mdVenue(m) {
+  const s = getStadium(m.stadiumId);
+  const att = Math.round((m.attendance / s.capacity) * 100);
+  const others = s.matches.filter(id => id !== m.id).slice(0, 4);
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">🏟️ ${esc(s.name)}</div>
+      <div class="kvs"><div class="kv"><div class="k">City</div><div class="v sm">${esc(s.city)}</div></div><div class="kv"><div class="k">Country</div><div class="v sm">${esc(s.country)}</div></div>
+      <div class="kv"><div class="k">Capacity</div><div class="v sm">${s.capacity.toLocaleString()}</div></div><div class="kv"><div class="k">Attendance</div><div class="v sm">${att}%</div></div>
+      <div class="kv"><div class="k">Weather</div><div class="v sm">${esc(s.weather)} ${s.temperature}°</div></div><div class="kv"><div class="k">Pitch</div><div class="v sm">${esc(s.pitchCondition)}</div></div>
+      <div class="kv"><div class="k">Altitude</div><div class="v sm">${s.altitude}m</div></div><div class="kv"><div class="k">Local Time</div><div class="v sm">${esc(s.localTime)} ${esc(s.timezone)}</div></div></div>
+      <button class="btn block gold" data-act="favstadium" data-id="${s.id}" style="margin-top:12px">★ Favourite Stadium</button></div>
+    <div class="card"><div class="card-title">🗺️ Mini Map</div><div style="position:relative;aspect-ratio:4/3;border-radius:12px;background:radial-gradient(circle at ${s.x}% ${s.y}%, rgba(34,197,94,.3), #0a1320);border:1px solid var(--wc-border)"><div class="stad-pin final" style="left:${s.x}%;top:${s.y}%"><div class="ring"></div></div></div>
+      <div class="card-title" style="margin-top:14px">Other Matches Here</div>${others.length ? others.map(id => { const om = getMatch(id); return `<div class="mc-row" data-act="match" data-id="${id}" style="cursor:pointer"><span class="flag">${getTeam(om.homeTeamId).flag}</span><span style="flex:1">${esc(getTeam(om.homeTeamId).shortName)} v ${esc(getTeam(om.awayTeamId).shortName)}</span>${statusBadge(om)}</div>`; }).join("") : renderEmptyState("📋", "No other matches", "")}</div>
+  </div>`;
+}
+function mdQualification(m) {
+  const q = calculateQualificationImpact(m);
+  return `<div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card" style="grid-column:1/-1"><div class="card-title">📊 Live Group ${m.group} — If It Stays Like This</div>
+      <table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">Pts</th><th class="num">GD</th><th class="num">GF</th><th>Status</th></tr></thead><tbody>
+      ${q.table.map((r, i) => `<tr class="${i < 2 ? "qual" : i === 2 ? "risk" : "elim"}"><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team)}</td><td class="num"><b>${r.pts}</b></td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num">${r.gf}</td><td>${i < 2 ? renderBadge("Qualifies", "live").replace("live", "gold") : i === 2 ? renderBadge("Play-off", "blue") : renderBadge("Out", "red")}</td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="card"><div class="card-title">✅ Scenarios</div>
+      <div class="banner good"><span>✅</span> Qualifying now: ${esc(q.qualifies.join(", "))}</div>
+      <div class="banner warn"><span>⚠️</span> Can still qualify: ${esc(q.canStillQualify.join(", "))}</div>
+      <div class="banner bad"><span>❌</span> Eliminated if it ends: ${esc(q.eliminated.join(", ") || "none")}</div></div>
+    <div class="card"><div class="card-title">🧮 Tiebreakers & Next</div>
+      <div class="view-sub" style="line-height:1.9">🥉 ${esc(q.bestThird)}<br>📐 ${esc(q.goalDiff)}<br>🤝 ${esc(q.fairPlay)}<br>➡️ ${esc(q.nextOpponent)}</div>
+      <div class="banner info" style="margin-top:10px"><span>🎯</span> ${esc(q.requiredScenario)}</div></div>
+  </div>`;
+}
+
+/* ================= LIVE MATCHES ================= */
+let LIVE_FILTER = "all";
+function renderLiveMatches() {
+  let live = MATCHES.filter(m => m.status === "live" || m.status === "halftime").sort((a, b) => b.importanceRating - a.importanceRating);
+  const F = { all: () => true, goals: m => m.homeScore + m.awayScore > 0, var: m => m.events.some(e => e.type.startsWith("var")), reds: m => m.events.some(e => e.type === "red_card" || e.type === "second_yellow"), qual: m => m.qualificationImpact === "High" || m.qualificationImpact === "Decisive" };
+  const filtered = live.filter(F[LIVE_FILTER]);
+  return `<div class="view-head"><div class="view-title">🔴 Live Matches</div><div class="view-sub">${live.length} in play</div></div>
+    <div class="chip-row" style="margin-bottom:14px">${[["all", "All Live"], ["goals", "Goals"], ["var", "VAR Active"], ["reds", "Red Cards"], ["qual", "Qual. Impact"]].map(([f, l]) => `<button class="chip ${LIVE_FILTER === f ? "active" : ""}" data-act="livefilter" data-filter="${f}">${l}</button>`).join("")}</div>
+    ${filtered.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${filtered.map(m => { const last = m.events[m.events.length - 1]; return `<div>${renderMatchCard(m)}<div class="view-sub" style="margin:6px 4px">⚡ ${esc(last ? EV_ICON[last.type] + " " + (last.playerName || last.description) + " " + evTime(last.minute, last.addedMinute) : "—")} · ${esc(m.qualificationImpact)} impact</div></div>`; }).join("")}</div>` : renderEmptyState("⏳", "Nothing live", "No matches match this filter", `<button class="btn primary" data-act="simulate">⚡ Simulate Event</button>`)}`;
+}
+
+/* ================= ALL MATCHES ================= */
+let MATCH_FILTER = "all", MATCH_GROUP = "all";
+function renderAllMatches() {
+  const F = { all: () => true, live: m => m.status === "live" || m.status === "halftime", finished: m => m.status === "finished", upcoming: m => m.status === "scheduled", goals: m => m.events.some(e => e.type.includes("goal")), cards: m => m.events.some(e => e.type.includes("card")), var: m => m.events.some(e => e.type.startsWith("var")), knockout: m => m.stage !== "Group Stage" && !m.stage.startsWith("Group") };
+  const q = STATE.search.toLowerCase();
+  let list = MATCHES.filter(F[MATCH_FILTER]).filter(m => MATCH_GROUP === "all" || m.group === MATCH_GROUP);
+  if (q) list = list.filter(m => getTeam(m.homeTeamId).name.toLowerCase().includes(q) || getTeam(m.awayTeamId).name.toLowerCase().includes(q));
+  const byDate = {};
+  list.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
+  return `<div class="view-head"><div class="view-title">📋 All Matches</div><div class="view-sub">${list.length} matches</div></div>
+    <div class="chip-row" style="margin-bottom:10px">${[["all", "All"], ["live", "Live"], ["finished", "Finished"], ["upcoming", "Upcoming"], ["goals", "Has Goals"], ["cards", "Has Cards"], ["var", "Has VAR"], ["knockout", "Knockout"]].map(([f, l]) => `<button class="chip ${MATCH_FILTER === f ? "active" : ""}" data-act="matchfilter" data-filter="${f}">${l}</button>`).join("")}</div>
+    <div class="chip-row" style="margin-bottom:14px"><button class="chip ${MATCH_GROUP === "all" ? "active" : ""}" data-act="matchgroup" data-g="all">All Groups</button>${GROUPS.map(g => `<button class="chip ${MATCH_GROUP === g ? "active" : ""}" data-act="matchgroup" data-g="${g}">Grp ${g}</button>`).join("")}</div>
+    ${Object.keys(byDate).length ? Object.entries(byDate).map(([d, ms]) => `<div style="margin-bottom:18px"><div class="card-title">📅 ${esc(d)}</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))">${ms.map(m => renderMatchCard(m)).join("")}</div></div>`).join("") : renderEmptyState("🔍", "No matches found", "Try a different filter or search")}`;
+}
+
+/* ================= SCHEDULE ================= */
+function renderSchedule() {
+  const list = [...MATCHES].sort((a, b) => a.date.localeCompare(b.date) || a.kickoffTime.localeCompare(b.kickoffTime));
+  const byDate = {};
+  list.forEach(m => { (byDate[m.date] = byDate[m.date] || []).push(m); });
+  const dates = Object.keys(byDate);
+  return `<div class="view-head"><div class="view-title">📅 Schedule</div><div class="view-sub">Timezone: ${esc(SETTINGS.timezone)} · ${SETTINGS.timeFormat}</div></div>
+    <div class="chip-row" style="margin-bottom:14px">${dates.map(d => `<a class="chip" href="#d_${d}">${d.slice(5)}</a>`).join("")}</div>
+    ${dates.map(d => `<div id="d_${d}" style="margin-bottom:18px"><div class="card-title">📅 ${esc(d)}</div>${byDate[d].map(m => { const h = getTeam(m.homeTeamId), a = getTeam(m.awayTeamId), s = getStadium(m.stadiumId); return `<div class="card tight" style="margin-bottom:8px;display:flex;align-items:center;gap:12px" data-act="match" data-id="${m.id}">
+      <div style="text-align:center;min-width:48px"><div style="font-weight:800">${esc(m.kickoffTime)}</div><div class="view-sub">MD${m.matchday}</div></div>
+      <div style="flex:1"><div style="font-weight:700">${h.flag} ${esc(h.shortName)} v ${esc(a.shortName)} ${a.flag}</div><div class="view-sub">${esc(m.stage)} · 🏟️ ${esc(s.name)}, ${esc(s.city)}</div></div>
+      ${m.status === "scheduled" ? `<button class="btn sm ghost" data-act="reminder" data-id="${m.id}">⏰ Remind</button>` : statusBadge(m)}
+      <span class="star ${isFav("matches", m.id) ? "on" : ""}" data-act="favmatch" data-id="${m.id}">★</span></div>`; }).join("")}</div>`).join("")}`;
+}
+
+/* ================= GROUPS ================= */
+let GROUP_SEL = "A";
+function renderGroups() {
+  const st = calculateLiveStandings();
+  const rows = st[GROUP_SEL];
+  const matches = MATCHES.filter(m => m.group === GROUP_SEL);
+  return `<div class="view-head"><div class="view-title">🔠 Groups</div><div class="view-sub">As it stands · live scores included</div></div>
+    <div class="chip-row" style="margin-bottom:14px">${GROUPS.map(g => `<button class="chip ${GROUP_SEL === g ? "active" : ""}" data-act="groupsel" data-g="${g}">Group ${g}</button>`).join("")}</div>
+    <div class="grid" style="grid-template-columns:1.2fr 1fr">
+    <div class="card"><div class="card-title">📊 Group ${GROUP_SEL} Table</div>
+      <table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">P</th><th class="num">W</th><th class="num">D</th><th class="num">L</th><th class="num">GF</th><th class="num">GA</th><th class="num">GD</th><th class="num">Pts</th><th>Form</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr class="${i < 2 ? "qual" : i === 2 ? "risk" : "elim"}" data-act="team" data-id="${r.team.id}" style="cursor:pointer"><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team, true)}</td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b></td><td>${formPips(r.form)}</td></tr>`).join("")}
+      </tbody></table>
+      <div style="display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--wc-muted)"><span>🟩 Qualify</span><span>🟨 Play-off</span><span>🟥 Out</span></div></div>
+    <div class="card"><div class="card-title">⚽ Group ${GROUP_SEL} Matches</div>${matches.map(m => renderMatchCard(m)).join("")}</div></div>`;
+}
+
+/* ================= STANDINGS ================= */
+let STAND_LIVE = true;
+function renderStandings() {
+  const st = STAND_LIVE ? calculateLiveStandings() : calculateStandings();
+  const thirds = calculateBestThirdPlace();
+  const overall = Object.values(st).flat().sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
+  return `<div class="view-head"><div class="view-title">📊 Standings</div><div style="margin-left:auto;display:flex;align-items:center;gap:8px"><span class="view-sub">Live table</span><button class="toggle ${STAND_LIVE ? "on" : ""}" data-act="standlive"><i></i></button></div></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    ${GROUPS.map(g => `<div class="card"><div class="card-title">Group ${g}</div><table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">P</th><th class="num">GD</th><th class="num">Pts</th></tr></thead><tbody>
+      ${st[g].map((r, i) => `<tr class="${i < 2 ? "qual" : i === 2 ? "risk" : "elim"}"><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b></td></tr>`).join("")}
+      </tbody></table></div>`).join("")}
+    <div class="card"><div class="card-title">🥉 Best Third-Place Race</div><table class="tbl"><thead><tr><th>#</th><th>Group</th><th>Team</th><th class="num">Pts</th><th class="num">GD</th></tr></thead><tbody>
+      ${thirds.map((t, i) => `<tr class="${i < 8 ? "qual" : "elim"}"><td class="pos">${i + 1}</td><td>${t.g}</td><td>${renderTeamBadge(t.row.team)}</td><td class="num"><b>${t.row.pts}</b></td><td class="num">${t.row.gf - t.row.ga}</td></tr>`).join("")}
+      </tbody></table><div class="view-sub" style="margin-top:8px">Top 8 third-placed teams advance.</div></div>
+    <div class="card"><div class="card-title">🌍 Overall Ranking (Top 16)</div><table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">Pts</th><th class="num">GD</th><th>Fair Play</th></tr></thead><tbody>
+      ${overall.slice(0, 16).map((r, i) => `<tr><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team)}</td><td class="num"><b>${r.pts}</b></td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num">-${r.fairPlay}</td></tr>`).join("")}
+      </tbody></table><div class="view-sub" style="margin-top:8px">Tiebreakers: Pts → GD → GF → Head-to-head → Fair play.</div></div>
+    </div>`;
+}
+
+/* ================= TEAMS ================= */
+let TEAM_GROUP = "all", TEAM_SORT = "rank", TEAM_FAVONLY = false;
+function renderTeams() {
+  const q = STATE.search.toLowerCase();
+  let list = TEAMS.filter(t => TEAM_GROUP === "all" || t.group === TEAM_GROUP).filter(t => !TEAM_FAVONLY || isFav("teams", t.id));
+  if (q) list = list.filter(t => t.name.toLowerCase().includes(q));
+  list.sort((a, b) => TEAM_SORT === "rating" ? b.overallRating - a.overallRating : a.fifaRank - b.fifaRank);
+  return `<div class="view-head"><div class="view-title">🛡️ Teams</div><div class="view-sub">${list.length} of 48</div>
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <button class="chip ${TEAM_SORT === "rank" ? "active" : ""}" data-act="teamsort" data-s="rank">By Rank</button>
+      <button class="chip ${TEAM_SORT === "rating" ? "active" : ""}" data-act="teamsort" data-s="rating">By Rating</button>
+      <button class="chip ${TEAM_FAVONLY ? "active" : ""}" data-act="teamfav">⭐ Favs</button>
+    </div></div>
+    <div class="chip-row" style="margin-bottom:14px"><button class="chip ${TEAM_GROUP === "all" ? "active" : ""}" data-act="teamgroup" data-g="all">All</button>${GROUPS.map(g => `<button class="chip ${TEAM_GROUP === g ? "active" : ""}" data-act="teamgroup" data-g="${g}">Grp ${g}</button>`).join("")}</div>
+    ${list.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${list.map(renderTeamCard).join("")}</div>` : renderEmptyState("🔍", "No teams", "Adjust filters")}`;
+}
+
+/* ================= TEAM DETAIL ================= */
+function renderTeamDetail(teamId) {
+  const t = getTeam(teamId); if (!t) return renderEmptyState("🤷", "Team not found", "");
+  const squad = PLAYERS.filter(p => p.teamId === teamId);
+  const matches = MATCHES.filter(m => m.homeTeamId === teamId || m.awayTeamId === teamId);
+  const ratings = [["Overall", t.overallRating], ["Attack", t.attackRating], ["Midfield", t.midfieldRating], ["Defense", t.defenseRating], ["Goalkeeper", t.goalkeeperRating]];
+  return `<div class="view-head"><button class="icon-btn" data-act="back">←</button>
+    <span class="flag" style="font-size:42px">${t.flag}</span>
+    <div><div class="view-title">${esc(t.name)}</div><div class="view-sub">Group ${t.group} · FIFA #${t.fifaRank} · ${esc(t.coach)}</div></div>
+    <span class="star ${isFav("teams", t.id) ? "on" : ""}" data-act="favteam" data-id="${t.id}" style="margin-left:auto;font-size:26px">★</span></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">⭐ Key People</div><div class="kvs">
+      <div class="kv"><div class="k">Captain</div><div class="v sm">${esc(t.captain)}</div></div><div class="kv"><div class="k">Star Player</div><div class="v sm">${esc(t.starPlayer)}</div></div>
+      <div class="kv"><div class="k">Danger Man</div><div class="v sm">${esc(t.dangerMan)}</div></div><div class="kv"><div class="k">One to Watch</div><div class="v sm">${esc(t.oneToWatch)}</div></div></div></div>
+    <div class="card"><div class="card-title">📊 Ratings</div>${ratings.map(([l, v]) => `<div class="stat-row"><div class="lbl"><span>${l}</span><span class="v">${v}</span></div><div class="stat-bar"><i class="l" style="width:${v}%;background:var(--wc-gold)"></i></div></div>`).join("")}</div>
+    <div class="card"><div class="card-title">📈 Tournament</div><div class="kvs">
+      <div class="kv"><div class="k">Form</div><div class="v sm">${formPips(t.form)}</div></div><div class="kv"><div class="k">Goals For/Ag</div><div class="v sm">${t.goalsFor}/${t.goalsAgainst}</div></div>
+      <div class="kv"><div class="k">Clean Sheets</div><div class="v">${t.cleanSheets}</div></div><div class="kv"><div class="k">Cards 🟨/🟥</div><div class="v sm">${t.yellowCards}/${t.redCards}</div></div>
+      <div class="kv"><div class="k">Injuries</div><div class="v">${t.injuries}</div></div><div class="kv"><div class="k">Suspensions</div><div class="v">${t.suspensions}</div></div>
+      <div class="kv"><div class="k">Fatigue</div><div class="v sm">${t.fatigueLevel}%</div></div><div class="kv"><div class="k">Qualify / Win</div><div class="v sm">${t.qualificationChance}% / ${t.tournamentWinChance}%</div></div></div></div>
+    <div class="card"><div class="card-title">🎯 Profile</div>
+      <div class="banner info"><span>♟️</span> Style: ${esc(t.tacticalStyle)}</div>
+      <div class="banner good"><span>💪</span> Strength: ${esc(t.biggestStrength)}</div>
+      <div class="banner bad"><span>⚠️</span> Weakness: ${esc(t.biggestWeakness)}</div>
+      <div class="banner warn"><span>🗺️</span> Route: ${t.qualificationChance > 60 ? "Likely group winner → favourable R32" : "Must navigate tight group"}</div></div>
+    <div class="card" style="grid-column:1/-1"><div class="card-title">👥 Squad</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${squad.map(renderPlayerCard).join("")}</div></div>
+    <div class="card" style="grid-column:1/-1"><div class="card-title">⚽ Matches</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${matches.map(renderMatchCard).join("")}</div></div>
+    </div>`;
+}
+
+/* ================= PLAYERS ================= */
+let PLAYER_POS = "all", PLAYER_SORT = "rating", PLAYER_TEAM = "all";
+function renderPlayers() {
+  const q = STATE.search.toLowerCase();
+  let list = PLAYERS.filter(p => PLAYER_POS === "all" || p.position === PLAYER_POS).filter(p => PLAYER_TEAM === "all" || p.teamId === PLAYER_TEAM);
+  if (q) list = list.filter(p => p.name.toLowerCase().includes(q));
+  list = [...list].sort((a, b) => b[PLAYER_SORT] - a[PLAYER_SORT]);
+  return `<div class="view-head"><div class="view-title">👤 Players</div><div class="view-sub">${list.length} players</div>
+    <div style="margin-left:auto;display:flex;gap:6px">${[["rating", "Rating"], ["goals", "Goals"], ["assists", "Assists"]].map(([s, l]) => `<button class="chip ${PLAYER_SORT === s ? "active" : ""}" data-act="playersort" data-s="${s}">${l}</button>`).join("")}</div></div>
+    <div class="chip-row" style="margin-bottom:14px"><button class="chip ${PLAYER_POS === "all" ? "active" : ""}" data-act="playerpos" data-p="all">All Pos</button>${POS.map(p => `<button class="chip ${PLAYER_POS === p ? "active" : ""}" data-act="playerpos" data-p="${p}">${p}</button>`).join("")}</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${list.slice(0, 60).map(renderPlayerCard).join("")}</div>`;
+}
+
+/* ================= PLAYER DETAIL ================= */
+function renderPlayerDetail(playerId) {
+  const p = getPlayer(playerId); if (!p) return renderEmptyState("🤷", "Player not found", "");
+  const t = getTeam(p.teamId), gk = p.position === "GK";
+  const stats = [["Goals", p.goals], ["Assists", p.assists], ["Shots", p.shots], ["On Target", p.shotsOnTarget], ["Chances Created", p.chancesCreated], ["Tackles", p.tackles], ["Interceptions", p.interceptions], gk ? ["Saves", p.saves] : ["xG", p.xG], ["Yellow", p.yellowCards], ["Red", p.redCards], ["Fouls", p.foulsCommitted], ["Fouls Won", p.foulsSuffered], ["Offsides", p.offsides]];
+  return `<div class="view-head"><button class="icon-btn" data-act="back">←</button>
+    <span class="flag" style="font-size:38px">${t.flag}</span>
+    <div><div class="view-title">${esc(p.name)}</div><div class="view-sub">${esc(t.name)} · ${esc(p.position)} · #${p.number}</div></div>
+    <span class="badge gold" style="margin-left:auto;font-size:16px">★ ${p.rating}</span>
+    <span class="star ${isFav("players", p.id) ? "on" : ""}" data-act="favplayer" data-id="${p.id}" style="font-size:24px">★</span></div>
+    ${p.suspensionWarning ? `<div class="banner warn"><span>🟨</span> Suspension risk — one booking from a ban</div>` : ""}
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">📊 Season Stats</div><div class="kvs">${stats.map(([l, v]) => `<div class="kv"><div class="k">${l}</div><div class="v">${v}</div></div>`).join("")}</div></div>
+    <div class="card"><div class="card-title">🔥 Form & Heat</div>
+      <div class="view-sub">Last 5 ratings</div>${sparkline(p.form)}
+      <div style="display:flex;align-items:center;gap:14px;margin-top:14px">${ringMeter(p.heatRating, p.heatRating)}<div><div class="view-sub">Heat Rating</div><div class="heat" style="background:${p.heatRating > 80 ? "var(--wc-red-card)" : p.heatRating > 60 ? "var(--wc-orange)" : "var(--wc-blue-soft)"};color:#fff">${p.heatRating > 80 ? "🔥 On fire" : p.heatRating > 60 ? "Warm" : "Steady"}</div></div></div></div>
+    </div>`;
+}
+
+/* ================= STATS LEADERS ================= */
+function renderStatsLeaders() {
+  const L = calculatePlayerLeaders();
+  const board = (title, list, key, suffix) => `<div class="card"><div class="card-title">${title}</div>${list.slice(0, 6).map((p, i) => `<div class="mc-row" data-act="player" data-id="${p.id}" style="cursor:pointer"><span style="width:18px;color:var(--wc-gold);font-weight:800">${i + 1}</span><span class="flag">${getTeam(p.teamId).flag}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</span><b>${typeof key === "function" ? key(p) : p[key]}${suffix || ""}</b></div>`).join("")}</div>`;
+  return `<div class="view-head"><div class="view-title">🥇 Stats Leaders</div><div class="view-sub">Tournament leaderboards</div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+    ${board("⚽ Top Scorers", L.scorers, "goals")}
+    ${board("🅰️ Top Assists", L.assists, "assists")}
+    ${board("🎖️ Goal Contributions", L.contributions, p => p.goals + p.assists)}
+    ${board("🎯 Most Shots", L.shots, "shots")}
+    ${board("🔭 Shots on Target", L.shotsOnTarget, "shotsOnTarget")}
+    ${board("🪄 Chances Created", L.chances, "chancesCreated")}
+    ${board("🧤 Most Saves", L.saves, "saves")}
+    ${board("🛡️ Most Tackles", L.tackles, "tackles")}
+    ${board("✋ Most Interceptions", L.interceptions, "interceptions")}
+    ${board("🟨 Most Yellows", L.yellows, "yellowCards")}
+    ${board("🟥 Most Reds", L.reds, "redCards")}
+    ${board("⭐ Best Rating", L.rating, "rating")}
+    ${board("🧤 Best Goalkeeper", L.gks, "rating")}
+    ${board("🌟 Best Young Player", L.young, "rating")}
+    ${board("⚠️ Most Fouls", L.fouls, "foulsCommitted")}
+    ${board("🎈 Most Fouls Won", L.foulsSuffered, "foulsSuffered")}
+    ${board("🚩 Most Offsides", L.offsides, "offsides")}
+    ${board("📊 Most xG", L.xg, "xG")}
+    ${board("📈 xG Overperformance", L.xgOver, p => "+" + (p.goals - p.xG).toFixed(1))}
+    </div>`;
+}
+
+/* ================= STADIUM MAP ================= */
+let MAP_COUNTRY = "all", MAP_STATUS = "all";
+function stadStatus(s) {
+  if (s.isLive) return "live";
+  if (s.isFinalVenue) return "final";
+  const up = s.matches.some(id => getMatch(id).status === "scheduled");
+  const done = s.matches.length && s.matches.every(id => getMatch(id).status === "finished");
+  if (up) return "up"; if (done) return "done"; return "up";
+}
+function renderStadiumMap() {
+  const list = STADIUMS.filter(s => MAP_COUNTRY === "all" || s.country === MAP_COUNTRY).filter(s => MAP_STATUS === "all" || stadStatus(s) === MAP_STATUS);
+  return `<div class="view-head"><div class="view-title">🗺️ Stadium Map</div><div class="view-sub">${list.length} venues · USA · Canada · Mexico</div></div>
+    <div class="chip-row" style="margin-bottom:10px">${[["all", "All"], ["USA", "🇺🇸 USA"], ["Canada", "🇨🇦 Canada"], ["Mexico", "🇲🇽 Mexico"]].map(([c, l]) => `<button class="chip ${MAP_COUNTRY === c ? "active" : ""}" data-act="mapcountry" data-c="${c}">${l}</button>`).join("")}</div>
+    <div class="chip-row" style="margin-bottom:14px">${[["all", "All Status"], ["live", "🟢 Live"], ["up", "🔵 Upcoming"], ["done", "⚪ Finished"], ["final", "🏆 Final Venue"]].map(([c, l]) => `<button class="chip ${MAP_STATUS === c ? "active" : ""}" data-act="mapstatus" data-c="${c}">${l}</button>`).join("")}</div>
+    <div class="map-wrap"><div class="map-inner" id="mapInner" style="transform:scale(${STATE.mapZoom})">
+      <svg class="map-svg" viewBox="0 0 100 75" preserveAspectRatio="none"><path d="M8,18 L34,12 L62,16 L78,22 L74,34 L66,40 L60,52 L52,64 L44,58 L40,46 L30,40 L18,34 Z" fill="none" stroke="#1e3a5f" stroke-width="0.5"/><path d="M30,52 L46,60 L42,70 L34,66 Z" fill="none" stroke="#1e3a5f" stroke-width="0.5"/></svg>
+      ${list.map(s => { const st = stadStatus(s); return `<div class="stad-pin ${st} ${s.matches.some(id => getMatch(id).chaosRating > 80) ? "alert" : ""}" style="left:${s.x}%;top:${s.y}%" data-act="stadium" data-id="${s.id}" data-name="${esc(s.name + " · " + s.city)}" role="button" tabindex="0" aria-label="${esc(s.name)}"><div class="ring"></div></div>`; }).join("")}
+    </div>
+    <div class="map-controls"><button class="icon-btn" data-act="zoomin">＋</button><button class="icon-btn" data-act="zoomout">－</button><button class="icon-btn" data-act="zoomreset">⟳</button></div>
+    <div class="map-legend"><div><i style="background:var(--wc-live-green)"></i>Live now</div><div><i style="background:var(--wc-blue-soft)"></i>Upcoming</div><div><i style="background:var(--wc-gold)"></i>Final venue</div><div><i style="background:var(--wc-silver)"></i>Finished</div></div>
+    <div id="mapTooltip"></div></div>`;
+}
+function initMapInteractions() {
+  document.querySelectorAll(".stad-pin").forEach(pin => {
+    pin.addEventListener("mouseenter", () => { const tt = $("#mapTooltip"); if (!tt) return; tt.className = "map-tooltip"; tt.style.left = pin.style.left; tt.style.top = pin.style.top; tt.textContent = pin.getAttribute("data-name"); });
+    pin.addEventListener("mouseleave", () => { const tt = $("#mapTooltip"); if (tt) tt.className = ""; });
+  });
+}
+function openStadiumModal(stadiumId) {
+  const s = getStadium(stadiumId); if (!s) return;
+  const live = s.matches.map(getMatch).find(m => m.status === "live" || m.status === "halftime");
+  const next = s.nextMatchId ? getMatch(s.nextMatchId) : null;
+  renderModal(`<div class="card-title" style="font-size:16px">🏟️ ${esc(s.name)}</div>
+    <div class="badge" style="background:${s.hostCountryColor};border:none;color:#fff;margin-bottom:10px">${esc(s.country)}</div>
+    <div class="kvs"><div class="kv"><div class="k">City</div><div class="v sm">${esc(s.city)}</div></div><div class="kv"><div class="k">Capacity</div><div class="v sm">${s.capacity.toLocaleString()}</div></div>
+    <div class="kv"><div class="k">Weather</div><div class="v sm">${esc(s.weather)} ${s.temperature}°</div></div><div class="kv"><div class="k">Pitch</div><div class="v sm">${esc(s.pitchCondition)}</div></div>
+    <div class="kv"><div class="k">Local Time</div><div class="v sm">${esc(s.localTime)}</div></div><div class="kv"><div class="k">Altitude</div><div class="v sm">${s.altitude}m</div></div></div>
+    ${live ? `<div class="banner good" style="margin-top:12px"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--wc-live-green)"></span> LIVE: ${esc(getTeam(live.homeTeamId).shortName)} ${live.homeScore}-${live.awayScore} ${esc(getTeam(live.awayTeamId).shortName)} · ${live.minute}' · 👥 ${live.attendance.toLocaleString()}</div>` : ""}
+    ${next ? `<div class="card-title" style="margin-top:14px">Next Match</div><div>${renderMatchCard(next)}</div>` : ""}
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn gold" data-act="favstadium" data-id="${s.id}">${isFav("stadiums", s.id) ? "★ Saved" : "☆ Favourite"}</button>
+      <button class="btn ghost" data-act="stadmatches" data-id="${s.id}">View matches here</button>
+      ${live ? `<button class="btn primary" data-act="match" data-id="${live.id}">Open live match</button>` : ""}
+    </div>`);
+}
+
+/* ================= PREDICTIONS ================= */
+let PRED_A = "t1", PRED_B = "t2", PRED_DONE = false;
+function renderPredictions() {
+  const a = getTeam(PRED_A), b = getTeam(PRED_B);
+  const fake = { id: "pred", homeTeamId: PRED_A, awayTeamId: PRED_B, homeScore: 0, awayScore: 0, status: "scheduled", minute: 0, addedTime: 0, stage: "Prediction", group: a.group, importanceRating: 80, stats: { home: genStats(true), away: genStats(false) }, probabilityHistory: [] };
+  const wp = calculateWinProbability(fake);
+  const exp = calculateExpectedScore(PRED_A, PRED_B);
+  const opts = TEAMS.map(t => `<option value="${t.id}">${t.flag} ${esc(t.name)}</option>`).join("");
+  const cmp = (l, av, bv) => `<div class="stat-row"><div class="lbl"><span class="v">${av}</span><span>${l}</span><span class="v">${bv}</span></div><div class="stat-bar"><i class="l" style="width:${av / (av + bv) * 100}%"></i><i class="r" style="width:${bv / (av + bv) * 100}%"></i></div></div>`;
+  return `<div class="view-head"><div class="view-title">🔮 Predictions</div><div class="view-sub">Head-to-head simulator</div></div>
+    <div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <select class="search-input" style="flex:1;min-width:140px;padding-left:14px" data-act="preda">${opts.replace(`value="${PRED_A}"`, `value="${PRED_A}" selected`)}</select>
+      <span style="font-weight:850">VS</span>
+      <select class="search-input" style="flex:1;min-width:140px;padding-left:14px" data-act="predb">${opts.replace(`value="${PRED_B}"`, `value="${PRED_B}" selected`)}</select>
+      <button class="btn primary" data-act="predcompare">Compare</button>
+    </div></div>
+    ${PRED_DONE ? `<div class="grid" style="grid-template-columns:1fr 1fr;margin-top:14px">
+      <div class="card"><div class="card-title">🔮 Outcome</div>${renderProbabilityBars(wp, a, b)}<div style="text-align:center;margin-top:12px"><div class="view-sub">Expected Score</div><div style="font-size:26px;font-weight:850">${a.flag} ${exp.home} - ${exp.away} ${b.flag}</div></div></div>
+      <div class="card"><div class="card-title">⚖️ Rating Comparison</div>${cmp("Overall", a.overallRating, b.overallRating)}${cmp("Attack", a.attackRating, b.attackRating)}${cmp("Midfield", a.midfieldRating, b.midfieldRating)}${cmp("Defense", a.defenseRating, b.defenseRating)}${cmp("Goalkeeper", a.goalkeeperRating, b.goalkeeperRating)}</div>
+      <div class="card"><div class="card-title">📋 Factors</div>
+        <div class="kvs"><div class="kv"><div class="k">Form</div><div class="v sm">${formPips(a.form)} v ${formPips(b.form)}</div></div>
+        <div class="kv"><div class="k">Injuries</div><div class="v sm">${a.injuries} v ${b.injuries}</div></div>
+        <div class="kv"><div class="k">Suspensions</div><div class="v sm">${a.suspensions} v ${b.suspensions}</div></div>
+        <div class="kv"><div class="k">Fatigue</div><div class="v sm">${a.fatigueLevel}% v ${b.fatigueLevel}%</div></div>
+        <div class="kv"><div class="k">Host Edge</div><div class="v sm">${a.hostAdvantage ? a.shortName : b.hostAdvantage ? b.shortName : "None"}</div></div>
+        <div class="kv"><div class="k">Confidence</div><div class="v">${wp.confidence}%</div></div></div></div>
+      <div class="card"><div class="card-title">🧠 AI Analysis</div><p style="font-size:14px;color:var(--wc-silver)">${esc(wp.explanation)} ${esc(a.shortName)}'s ${esc(a.biggestStrength.toLowerCase())} meets ${esc(b.shortName)}'s ${esc(b.biggestWeakness.toLowerCase())}.</p>
+        <div class="banner info" style="margin-top:10px"><span>🔑</span> Key: ${esc(a.starPlayer)} vs ${esc(b.dangerMan)}</div>
+        ${Math.max(wp.homeWin, wp.awayWin) < 45 ? `<div class="banner warn"><span>⚡</span> High upset chance — tight matchup</div>` : ""}
+        <button class="btn block gold" data-act="savepred" style="margin-top:10px">💾 Save Prediction</button></div>
+    </div>` : `<div class="card" style="margin-top:14px">${renderEmptyState("🔮", "Pick two teams", "Select teams and hit Compare to run the model")}</div>`}`;
+}
+
+/* ================= BRACKET ================= */
+let BRACKET_HIGHLIGHT = null;
+function renderBracket() {
+  const rounds = ["Round of 32", "Round of 16", "Quarter-finals", "Semi-finals", "Final", "Third-place"];
+  const node = (mt) => {
+    const ta = mt.a ? getTeam(mt.a) : null, tb = mt.b ? getTeam(mt.b) : null;
+    const wa = mt.played && mt.sa >= mt.sb, wb = mt.played && mt.sb > mt.sa;
+    const hl = BRACKET_HIGHLIGHT && (mt.a === BRACKET_HIGHLIGHT || mt.b === BRACKET_HIGHLIGHT);
+    return `<div class="br-match ${hl ? "highlight" : ""}" data-act="bracketnode" data-a="${mt.a || ""}" data-b="${mt.b || ""}">
+      <div class="br-team ${wa ? "win" : mt.played ? "lose" : ""}"><span class="flag">${ta ? ta.flag : "⬜"}</span><span>${ta ? esc(ta.shortName) : "TBD"}</span>${mt.played ? `<span class="sc">${mt.sa}</span>` : ""}</div>
+      <div class="br-team ${wb ? "win" : mt.played ? "lose" : ""}"><span class="flag">${tb ? tb.flag : "⬜"}</span><span>${tb ? esc(tb.shortName) : "TBD"}</span>${mt.played ? `<span class="sc">${mt.sb}</span>` : ""}</div></div>`;
+  };
+  return `<div class="view-head"><div class="view-title">🏟️ Knockout Bracket</div>
+    <div style="margin-left:auto;display:flex;gap:8px">
+      <select class="search-input" style="width:auto;padding-left:14px" data-act="brackethl"><option value="">Highlight team…</option>${TEAMS.map(t => `<option value="${t.id}" ${BRACKET_HIGHLIGHT === t.id ? "selected" : ""}>${t.flag} ${esc(t.shortName)}</option>`).join("")}</select>
+      <button class="btn primary sm" data-act="simbracket">🎲 Simulate</button>
+      <button class="btn ghost sm" data-act="resetbracket">⟳ Reset</button>
+    </div></div>
+    <div class="card"><div class="bracket">
+    ${rounds.map(r => `<div class="br-round"><h4>${r}</h4>${BRACKET[r].map(node).join("")}</div>`).join("")}
+    </div></div>
+    <div class="view-sub" style="margin-top:10px">Click a node to inspect · faded teams are eliminated · penalty shootouts decide level ties.</div>`;
+}
+
+/* ================= QUALIFICATION SCENARIOS ================= */
+let SCN_GROUP = "A", SCN_TEAM = null;
+function renderQualificationScenarios() {
+  const st = calculateLiveStandings()[SCN_GROUP];
+  const team = SCN_TEAM ? st.find(r => r.team.id === SCN_TEAM) : st[0];
+  const pos = st.indexOf(team);
+  return `<div class="view-head"><div class="view-title">🧮 Qualification Scenarios</div></div>
+    <div class="chip-row" style="margin-bottom:10px">${GROUPS.map(g => `<button class="chip ${SCN_GROUP === g ? "active" : ""}" data-act="scngroup" data-g="${g}">Grp ${g}</button>`).join("")}</div>
+    <div class="chip-row" style="margin-bottom:14px">${st.map(r => `<button class="chip ${team.team.id === r.team.id ? "active" : ""}" data-act="scnteam" data-t="${r.team.id}">${r.team.flag} ${esc(r.team.shortName)}</button>`).join("")}</div>
+    <div class="grid" style="grid-template-columns:1.1fr 1fr">
+    <div class="card"><div class="card-title">📊 Live Group ${SCN_GROUP}</div><table class="tbl"><thead><tr><th>#</th><th>Team</th><th class="num">P</th><th class="num">GD</th><th class="num">Pts</th></tr></thead><tbody>
+      ${st.map((r, i) => `<tr class="${i < 2 ? "qual" : i === 2 ? "risk" : "elim"} ${r.team.id === team.team.id ? "" : ""}"><td class="pos">${i + 1}</td><td>${renderTeamBadge(r.team)}</td><td class="num">${r.p}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.pts}</b></td></tr>`).join("")}
+      </tbody></table></div>
+    <div class="card"><div class="card-title">🎯 ${esc(team.team.name)} Scenarios</div>
+      <div class="banner ${pos < 2 ? "good" : "warn"}"><span>${pos < 2 ? "✅" : "⚠️"}</span> If results stay: currently ${pos + 1}${["st", "nd", "rd", "th"][Math.min(pos, 3)]} ${pos < 2 ? "→ qualifies" : "→ needs more"}</div>
+      <div class="banner info"><span>🥇</span> To top group: win remaining + better GD than ${esc(st[0].team.shortName)}</div>
+      <div class="banner good"><span>🎫</span> To qualify: a win likely seals top-2; a draw may need other results</div>
+      <div class="banner warn"><span>🛟</span> To avoid elimination: must not lose by 2+ goals</div>
+      <div class="banner info"><span>🥉</span> Best third-place: ${team.pts >= 3 ? "in contention" : "outside the line"}</div>
+      <div class="banner ${pos < 2 ? "good" : "bad"}"><span>📐</span> GD scenario: ${team.gf - team.ga >= 0 ? "positive GD helps" : "must improve GD"}</div>
+      <div class="banner info"><span>🤝</span> Fair play: ${team.fairPlay} disciplinary points (lower is better)</div>
+      <div class="banner info"><span>➡️</span> Likely next opponent: runner-up of Group ${GROUPS[(GROUPS.indexOf(SCN_GROUP) + 1) % 12]}</div>
+      <div class="banner warn"><span>⚽</span> Needs one goal to jump a place if it stays level</div>
+      <div class="banner bad"><span>📺</span> Needs other match result to fall their way in some scenarios</div></div>
+    </div>`;
+}
+
+/* ================= FAVORITES ================= */
+function renderFavorites() {
+  const ft = FAVORITES.teams.map(getTeam).filter(Boolean), fm = FAVORITES.matches.map(getMatch).filter(Boolean);
+  const fp = FAVORITES.players.map(getPlayer).filter(Boolean), fs = FAVORITES.stadiums.map(getStadium).filter(Boolean);
+  const none = !ft.length && !fm.length && !fp.length && !fs.length;
+  if (none) return `<div class="view-head"><div class="view-title">⭐ Favorites</div></div>${renderEmptyState("⭐", "No favourites yet", "Star teams, matches, players and stadiums to follow them here", `<button class="btn primary" data-nav="teams">Browse Teams</button>`)}`;
+  return `<div class="view-head"><div class="view-title">⭐ Favorites</div></div>
+    ${ft.length ? `<div class="card"><div class="card-title">🛡️ Teams</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${ft.map(renderTeamCard).join("")}</div></div>` : ""}
+    ${fm.length ? `<div class="card"><div class="card-title">⚽ Matches</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${fm.map(renderMatchCard).join("")}</div></div>` : ""}
+    ${fp.length ? `<div class="card"><div class="card-title">👤 Players</div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">${fp.map(renderPlayerCard).join("")}</div></div>` : ""}
+    ${fs.length ? `<div class="card"><div class="card-title">🏟️ Stadiums</div>${fs.map(s => `<div class="mc-row" data-act="stadium" data-id="${s.id}" style="cursor:pointer"><span>🏟️</span><span style="flex:1">${esc(s.name)} · ${esc(s.city)}</span><span class="star on" data-act="favstadium" data-id="${s.id}">★</span></div>`).join("")}</div>` : ""}`;
+}
+
+/* ================= LIVE FEED ================= */
+function renderLiveFeed() {
+  const items = MATCHES.flatMap(m => m.events.filter(e => e.isMajor || ["goal", "penalty_goal", "yellow_card", "red_card", "var_goal_confirmed", "substitution", "injury", "fulltime", "halftime", "kickoff"].includes(e.type)).map(e => ({ e, m })));
+  items.sort((a, b) => (b.m.minute + b.e.minute) - (a.m.minute + a.e.minute));
+  const imp = e => e.type.includes("goal") || e.type === "red_card" ? ["HIGH", "red"] : e.type.startsWith("var") || e.type === "fulltime" ? ["MED", "blue"] : ["INFO", "fin"];
+  return `<div class="view-head"><div class="view-title">📡 Live Feed</div><div class="view-sub">${items.length} updates</div></div>
+    ${items.slice(0, 60).map(({ e, m }) => { const [il, ic] = imp(e); const t = getTeam(e.teamId); return `<div class="card tight" style="margin-bottom:8px;display:flex;align-items:center;gap:11px;cursor:pointer" data-act="match" data-id="${m.id}">
+      <span style="font-size:20px">${EV_ICON[e.type] || "•"}</span>
+      <div style="flex:1;min-width:0"><div style="font-weight:700">${esc(e.playerName || e.description)} <span class="view-sub">${evTime(e.minute, e.addedMinute)}</span></div>
+      <div class="view-sub">${t ? t.flag + " " + esc(t.shortName) : ""} · ${esc(getTeam(m.homeTeamId).shortName)} v ${esc(getTeam(m.awayTeamId).shortName)} · ${esc(e.description)}</div></div>
+      ${renderBadge(il, ic)}</div>`; }).join("")}`;
+}
+
+/* ================= SETTINGS ================= */
+function renderSettings() {
+  const tg = (key, on, t, d) => `<div class="setting-row"><div class="meta"><div class="t">${t}</div><div class="d">${d}</div></div><button class="toggle ${on ? "on" : ""}" data-act="settoggle" data-key="${key}"><i></i></button></div>`;
+  const seg = (key, val, opts) => `<div class="seg">${opts.map(o => `<button class="${val === o ? "active" : ""}" data-act="setseg" data-key="${key}" data-val="${o}">${o}</button>`).join("")}</div>`;
+  return `<div class="view-head"><div class="view-title">⚙️ Settings</div></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="card-title">🙈 Viewing</div>
+      ${tg("spoiler", SETTINGS.spoiler, "Spoiler Mode", "Hide scores, scorers and timelines")}
+      ${tg("showProbability", SETTINGS.showProbability, "Show Probability", "Display win-probability bars")}
+      ${tg("showPercents", SETTINGS.showPercents, "Show Percentages", "Qualification & chance percentages")}
+      <div class="setting-row"><div class="meta"><div class="t">Default Landing</div><div class="d">Page shown on open</div></div>${seg("landing", SETTINGS.landing, ["dashboard", "live", "matches"])}</div></div>
+    <div class="card"><div class="card-title">🎨 Appearance</div>
+      ${tg("compact", SETTINGS.compact, "Compact Mode", "Tighter spacing")}
+      ${tg("darker", SETTINGS.darker, "Darker Mode", "Deeper black background")}
+      ${tg("reduceAnim", SETTINGS.reduceAnim, "Reduce Animations", "Minimise motion")}</div>
+    <div class="card"><div class="card-title">🌍 Region</div>
+      <div class="setting-row"><div class="meta"><div class="t">Language</div><div class="d">App language (mock)</div></div>${seg("language", SETTINGS.language, ["EN", "NL"])}</div>
+      <div class="setting-row"><div class="meta"><div class="t">Time Format</div><div class="d">Clock & kickoff display</div></div>${seg("timeFormat", SETTINGS.timeFormat, ["24h", "12h"])}</div>
+      <div class="setting-row"><div class="meta"><div class="t">Simulation Speed</div><div class="d">Live update cadence</div></div>${seg("simSpeed", SETTINGS.simSpeed, ["Slow", "Normal", "Fast"])}</div>
+      <div class="setting-row"><div class="meta"><div class="t">Timezone</div><div class="d">Schedule reference</div></div><span class="badge">${esc(SETTINGS.timezone)}</span></div></div>
+    <div class="card"><div class="card-title">🗑️ Data</div>
+      <button class="btn block ghost" data-act="clearfavs" style="margin-bottom:10px">Clear Favourites</button>
+      <button class="btn block" data-act="resetls" style="border-color:var(--wc-red-card);color:var(--wc-red-card)">Reset All Local Data</button>
+      <div class="view-sub" style="margin-top:10px">Data mode: <b>${DATA_MODE}</b> · ${TEAMS.length} teams · ${MATCHES.length} matches · ${PLAYERS.length} players · ${STADIUMS.length} stadiums</div></div>
+    </div>`;
+}
+
+/* ================= VIEWS REGISTRY ================= */
+const VIEWS = {
+  dashboard: renderDashboard, live: renderLiveMatches, matches: renderAllMatches,
+  match: (p) => renderMatchDetail(p.id), schedule: renderSchedule, groups: renderGroups,
+  standings: renderStandings, teams: renderTeams, team: (p) => renderTeamDetail(p.id),
+  players: renderPlayers, player: (p) => renderPlayerDetail(p.id), leaders: renderStatsLeaders,
+  map: renderStadiumMap, predictions: renderPredictions, bracket: renderBracket,
+  scenarios: renderQualificationScenarios, favorites: renderFavorites, feed: renderLiveFeed, settings: renderSettings,
+};
+
+/* ================= LIVE SIMULATION ================= */
+let simTimer = null;
+function simSpeedMs() { return SETTINGS.simSpeed === "Fast" ? 4000 : SETTINGS.simSpeed === "Slow" ? 12000 : 7000; }
+function generateRandomEvent(match) {
+  const types = ["goal", "yellow_card", "red_card", "offside", "foul", "corner", "shot_on_target", "big_chance", "save", "var_check", "var_goal_disallowed", "var_penalty_given", "substitution", "injury"];
+  const weights = [10, 12, 2, 14, 18, 16, 12, 8, 10, 5, 2, 3, 8, 4];
+  let r = rnd() * weights.reduce((a, b) => a + b), ty = "foul";
+  for (let i = 0; i < types.length; i++) { r -= weights[i]; if (r <= 0) { ty = types[i]; break; } }
+  const team = rnd() < 0.5 ? getTeam(match.homeTeamId) : getTeam(match.awayTeamId);
+  return mkEvent({ minute: Math.min(96, match.minute + ri(0, 1)), addedMinute: match.minute >= 90 ? ri(1, 6) : 0, teamId: team.id,
+    playerName: pickPlayerName(team), secondaryPlayerName: ty === "substitution" ? pickPlayerName(team) : "", type: ty,
+    cardReason: ty === "foul" || ty.includes("card") ? pick(FOUL_REASONS) : "", substitutionReason: ty === "substitution" ? pick(SUB_REASONS) : "",
+    varDecision: ty.startsWith("var") ? (ty.includes("disallowed") ? "Goal ruled out" : ty.includes("given") ? "Penalty awarded" : "Under review") : "",
+    description: ty.replace(/_/g, " "), impact: ["goal", "red_card"].includes(ty) ? "high" : "medium", isMajor: ["goal", "red_card", "var_penalty_given", "var_goal_disallowed"].includes(ty),
+    x: ri(20, 80), y: team.id === match.homeTeamId ? ri(10, 45) : ri(55, 90) });
+}
+function updateMatchStats(match, ev) {
+  const side = ev.teamId === match.homeTeamId ? match.stats.home : match.stats.away;
+  if (ev.type === "corner") side.corners++;
+  else if (ev.type === "foul") side.fouls++;
+  else if (ev.type === "offside") side.offsides++;
+  else if (ev.type === "shot_on_target") { side.shots++; side.shotsOnTarget++; side.xG = +(side.xG + 0.12).toFixed(2); }
+  else if (ev.type === "big_chance") { side.bigChances++; side.xG = +(side.xG + 0.25).toFixed(2); }
+  else if (ev.type === "save") side.saves++;
+  else if (ev.type === "yellow_card") side.yellowCards++;
+  else if (ev.type === "red_card") side.redCards++;
+  else if (ev.type === "goal") { side.shots++; side.shotsOnTarget++; side.xG = +(side.xG + 0.6).toFixed(2); }
+  side.dangerousAttacks += ri(0, 2);
+  side.possession = Math.max(30, Math.min(70, side.possession + ri(-2, 2)));
+  const other = ev.teamId === match.homeTeamId ? match.stats.away : match.stats.home;
+  other.possession = 100 - side.possession;
+}
+function applyEventToMatch(match, ev) {
+  match.events.push(ev);
+  match.events.sort((a, b) => (a.minute + a.addedMinute / 10) - (b.minute + b.addedMinute / 10));
+  if (ev.type === "goal" || ev.type === "penalty_goal") { if (ev.teamId === match.homeTeamId) match.homeScore++; else match.awayScore++; }
+  updateMatchStats(match, ev);
+  updateProbabilityHistory(match);
+  calcWP(match);
+}
+function updateProbabilityHistory(match) {
+  const wp = calcWP(match);
+  match.probabilityHistory.push({ minute: match.minute, homeWin: wp.homeWin });
+  if (match.probabilityHistory.length > 24) match.probabilityHistory.shift();
+}
+function simulateNextEvent(matchId) {
+  let match = matchId ? getMatch(matchId) : null;
+  if (!match || (match.status !== "live" && match.status !== "halftime")) {
+    const lives = MATCHES.filter(m => m.status === "live");
+    if (!lives.length) { showToast("No live matches to simulate", "var"); return; }
+    match = pick(lives);
+  }
+  const ev = generateRandomEvent(match);
+  applyEventToMatch(match, ev);
+  const t = getTeam(ev.teamId);
+  const toastType = ev.type === "goal" ? "goal" : ev.type.includes("card") ? "card" : ev.type.startsWith("var") ? "var" : ev.type === "red_card" ? "alert" : "";
+  if (ev.isMajor || ev.type === "goal") showToast(`${EV_ICON[ev.type]} ${ev.type === "goal" ? "GOAL! " : ""}${ev.playerName} (${t.shortName}) ${evTime(ev.minute, ev.addedMinute)}`, toastType);
+  refreshLiveView(match.id);
+}
+function simulateLiveUpdate() {
+  const lives = MATCHES.filter(m => m.status === "live");
+  lives.forEach(m => {
+    if (m.minute < 90) m.minute += ri(1, 2); else m.addedTime = Math.min(8, (m.addedTime || 0) + 1);
+    m.period = m.minute > 45 ? "2H" : "1H";
+    if (rnd() < 0.35) { const ev = generateRandomEvent(m); applyEventToMatch(m, ev); if (ev.type === "goal") showToast(`⚽ GOAL! ${ev.playerName} (${getTeam(ev.teamId).shortName})`, "goal"); }
+    else { updateMatchStats(m, { type: "tick", teamId: rnd() < .5 ? m.homeTeamId : m.awayTeamId }); calcWP(m); }
+  });
+  refreshLiveView();
+}
+function refreshLiveView(activeMatchId) {
+  if (["dashboard", "live", "feed", "standings", "groups", "matches"].includes(STATE.view)) navigateTo(STATE.view, STATE.params);
+  else if (STATE.view === "match" && (!activeMatchId || STATE.params.id === activeMatchId)) {
+    const c = $("#mdTabContent"); const m = getMatch(STATE.params.id);
+    if (c && m) c.innerHTML = renderMDTab(m, MD_TAB);
+  }
+  const lc = MATCHES.filter(m => m.status === "live" || m.status === "halftime").length;
+}
+function startSimulation() { if (simTimer) clearInterval(simTimer); simTimer = setInterval(simulateLiveUpdate, simSpeedMs()); }
+
+/* ================= SHARE / COPY ================= */
+function copyMatchLink(matchId) {
+  const url = location.origin + location.pathname + "#match/" + matchId;
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => showToast("🔗 Link copied", "var")).catch(() => showToast("Link: " + url, "var"));
+  else showToast("Link: " + url, "var");
+}
+function shareMatch(matchId) {
+  const m = getMatch(matchId), title = `${getTeam(m.homeTeamId).name} v ${getTeam(m.awayTeamId).name} — WK Live`;
+  if (navigator.share) navigator.share({ title, url: location.href + "#match/" + matchId }).catch(() => {});
+  else copyMatchLink(matchId);
+}
+
+/* ================= EVENT DELEGATION ================= */
+function handleAction(act, el) {
+  const id = el.getAttribute("data-id");
+  switch (act) {
+    case "match": navigateTo("match", { id }); MD_TAB = "summary"; break;
+    case "team": navigateTo("team", { id }); break;
+    case "player": navigateTo("player", { id }); break;
+    case "stadium": openStadiumModal(id); break;
+    case "group": GROUP_SEL = id; navigateTo("groups"); break;
+    case "back": history.length > 1 ? navigateTo(STATE.prev || "dashboard") : navigateTo("dashboard"); break;
+    case "favteam": toggleFavoriteTeam(id); navigateTo(STATE.view, STATE.params); break;
+    case "favmatch": toggleFavoriteMatch(id); navigateTo(STATE.view, STATE.params); break;
+    case "favplayer": toggleFavoritePlayer(id); navigateTo(STATE.view, STATE.params); break;
+    case "favstadium": toggleFavoriteStadium(id); if ($("#modal-root").classList.contains("open")) openStadiumModal(id); else navigateTo(STATE.view, STATE.params); break;
+    case "reveal": revealedMatches.add(id); navigateTo(STATE.view, STATE.params); break;
+    case "simulate": simulateNextEvent(); break;
+    case "closemodal": closeModal(); break;
+    case "share": shareMatch(id); break;
+    case "copylink": copyMatchLink(id); break;
+    case "reminder": showToast("⏰ Reminder set (mock)", "var"); break;
+    case "mdtab": MD_TAB = el.getAttribute("data-tab"); document.querySelectorAll("[data-act=mdtab]").forEach(t => t.classList.toggle("active", t === el)); $("#mdTabContent").innerHTML = renderMDTab(getMatch(id), MD_TAB); break;
+    case "tlfilter": TL_FILTER = el.getAttribute("data-filter"); $("#mdTabContent").innerHTML = renderMDTab(getMatch(id), "timeline"); break;
+    case "statshalf": STATS_HALF = el.getAttribute("data-half"); $("#mdTabContent").innerHTML = renderMDTab(getMatch(id), "stats"); break;
+    case "pitchfilter": PITCH_FILTER = el.getAttribute("data-filter"); $("#mdTabContent").innerHTML = renderMDTab(getMatch(id), "pitch"); break;
+    case "pitchdot": showToast(el.getAttribute("data-info"), "var"); break;
+    case "livefilter": LIVE_FILTER = el.getAttribute("data-filter"); navigateTo("live"); break;
+    case "matchfilter": MATCH_FILTER = el.getAttribute("data-filter"); navigateTo("matches"); break;
+    case "matchgroup": MATCH_GROUP = el.getAttribute("data-g"); navigateTo("matches"); break;
+    case "groupsel": GROUP_SEL = el.getAttribute("data-g"); navigateTo("groups"); break;
+    case "standlive": STAND_LIVE = !STAND_LIVE; navigateTo("standings"); break;
+    case "teamsort": TEAM_SORT = el.getAttribute("data-s"); navigateTo("teams"); break;
+    case "teamgroup": TEAM_GROUP = el.getAttribute("data-g"); navigateTo("teams"); break;
+    case "teamfav": TEAM_FAVONLY = !TEAM_FAVONLY; navigateTo("teams"); break;
+    case "playersort": PLAYER_SORT = el.getAttribute("data-s"); navigateTo("players"); break;
+    case "playerpos": PLAYER_POS = el.getAttribute("data-p"); navigateTo("players"); break;
+    case "mapcountry": MAP_COUNTRY = el.getAttribute("data-c"); navigateTo("map"); break;
+    case "mapstatus": MAP_STATUS = el.getAttribute("data-c"); navigateTo("map"); break;
+    case "zoomin": STATE.mapZoom = Math.min(2.4, STATE.mapZoom + 0.25); $("#mapInner").style.transform = `scale(${STATE.mapZoom})`; break;
+    case "zoomout": STATE.mapZoom = Math.max(0.7, STATE.mapZoom - 0.25); $("#mapInner").style.transform = `scale(${STATE.mapZoom})`; break;
+    case "zoomreset": STATE.mapZoom = 1; $("#mapInner").style.transform = "scale(1)"; break;
+    case "stadmatches": closeModal(); MATCH_FILTER = "all"; navigateTo("matches"); break;
+    case "predcompare": PRED_DONE = true; navigateTo("predictions"); break;
+    case "savepred": showToast("💾 Prediction saved (mock)", "goal"); break;
+    case "simbracket": BRACKET = buildBracket(); showToast("🎲 Bracket simulated", "goal"); navigateTo("bracket"); break;
+    case "resetbracket": BRACKET = buildBracket(); BRACKET_HIGHLIGHT = null; navigateTo("bracket"); break;
+    case "bracketnode": { const a = el.getAttribute("data-a"); if (a) { showToast("Path: " + (getTeam(a)?.shortName || "TBD") + " vs " + (getTeam(el.getAttribute("data-b"))?.shortName || "TBD"), "var"); } break; }
+    case "scngroup": SCN_GROUP = el.getAttribute("data-g"); SCN_TEAM = null; navigateTo("scenarios"); break;
+    case "scnteam": SCN_TEAM = el.getAttribute("data-t"); navigateTo("scenarios"); break;
+    case "settoggle": { const k = el.getAttribute("data-key"); SETTINGS[k] = !SETTINGS[k]; saveSettings(); navigateTo("settings"); break; }
+    case "setseg": { const k = el.getAttribute("data-key"); SETTINGS[k] = el.getAttribute("data-val"); saveSettings(); if (k === "simSpeed") startSimulation(); navigateTo("settings"); break; }
+    case "clearfavs": FAVORITES = { teams: [], matches: [], players: [], stadiums: [] }; saveFavorites(); showToast("Favourites cleared", "var"); navigateTo("favorites"); break;
+    case "resetls": resetLocalStorage(); break;
+    case "noop": break;
+  }
+}
+function initApp() {
+  applySettings();
+  STATE.view = SETTINGS.landing || "dashboard";
+  if (location.hash.startsWith("#match/")) { STATE.view = "match"; STATE.params = { id: location.hash.slice(7) }; }
+  renderApp();
+  startSimulation();
+
+  document.addEventListener("click", (e) => {
+    const navEl = e.target.closest("[data-nav]");
+    if (navEl) { STATE.prev = STATE.view; navigateTo(navEl.getAttribute("data-nav")); return; }
+    const actEl = e.target.closest("[data-act]");
+    if (actEl) { e.preventDefault(); if (["match", "team", "player"].includes(actEl.getAttribute("data-act"))) STATE.prev = STATE.view; handleAction(actEl.getAttribute("data-act"), actEl); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { const el = e.target.closest("[data-act],[data-nav]"); if (el && el.getAttribute("role") === "button") { e.preventDefault(); el.click(); } }
+    if (e.key === "Escape") closeModal();
+  });
+  document.addEventListener("input", (e) => {
+    if (e.target.id === "globalSearch" || e.target.id === "globalSearchM") { STATE.search = e.target.value; runSearch(e.target.value); }
+  });
+  document.addEventListener("change", (e) => {
+    const a = e.target.getAttribute && e.target.getAttribute("data-act");
+    if (a === "preda") { PRED_A = e.target.value; }
+    else if (a === "predb") { PRED_B = e.target.value; }
+    else if (a === "brackethl") { BRACKET_HIGHLIGHT = e.target.value || null; navigateTo("bracket"); }
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".search-wrap")) document.querySelectorAll("#searchResults,#searchResultsM").forEach(b => { if (b) b.innerHTML = ""; }); });
+}
+document.addEventListener("DOMContentLoaded", initApp);
+</script>
+</body>
+</html>
